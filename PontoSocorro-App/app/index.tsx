@@ -1,0 +1,250 @@
+import { Ionicons } from '@expo/vector-icons'
+import { router } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import api from '@/utils/api'
+
+type Protocolo = {
+    id: string
+    titulo: string
+    palavras_chave: string
+}
+
+export default function Index() {
+    const [busca, setBusca] = useState('')
+    const [protocolos, setProtocolos] = useState<Protocolo[]>([])
+    const [filtrados, setFiltrados] = useState<Protocolo[]>([])
+    const [selecionado, setSelecionado] = useState<Protocolo | null>(null)
+
+    useEffect(() => {
+        async function carregarProtocolos() {
+            try {
+                const response = await api.get('/api/protocolos')
+                setProtocolos(response.data)
+            } catch (error) {
+                console.log('Erro ao carregar protocolos:', error)
+            }
+        }
+        carregarProtocolos()
+    }, [])
+
+    const buscar = (texto: string) => {
+        setBusca(texto)
+        setSelecionado(null)
+
+        if (texto.trim() === '') {
+            setFiltrados([])
+            return
+        }
+
+        const termo = texto.toLowerCase()
+        const resultado = protocolos.filter((p) => {
+            const tituloMatch = p.titulo.toLowerCase().includes(termo)
+            const chaveMatch = p.palavras_chave?.toLowerCase().includes(termo)
+            return tituloMatch || chaveMatch
+        })
+
+        setFiltrados(resultado)
+    }
+
+    const selecionarProtocolo = (protocolo: Protocolo) => {
+        setSelecionado(protocolo)
+        setBusca(protocolo.titulo)
+        setFiltrados([])
+    }
+
+    const handleIniciarAvaliacao = () => {
+        if (!selecionado) return
+        router.push({
+            pathname: '/avaliacao',
+            params: { protocoloId: selecionado.id }
+        })
+    }
+
+    return (
+        <View style={styles.background}>
+            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+
+                <View style={styles.logoWrapper}>
+                    <Image
+                        source={require("../assets/images/LogoPontoSocorro.png")}
+                        style={styles.logoIcon}
+                        resizeMode="contain"
+                    />
+                </View>
+
+                <Text style={styles.title}>Como você está se sentindo?</Text>
+                <Text style={styles.subtitle}>
+                    Descreva seu primeiro sintoma para receber orientação e o melhor encaminhamento.
+                </Text>
+
+                <View style={styles.searchWrapper}>
+                    <Ionicons name="search" size={18} color="#8A8A8A" style={styles.searchIcon} />
+                    <TextInput
+                        placeholder="Ex: dor de cabeça, febre, tontura..."
+                        placeholderTextColor="#9A9A9A"
+                        value={busca}
+                        onChangeText={buscar}
+                        style={styles.searchInput}
+                    />
+                </View>
+
+                {filtrados.length > 0 && (
+                    <View style={styles.dropdown}>
+                        {filtrados.map((item) => (
+                            <TouchableOpacity
+                                key={item.id}
+                                style={styles.dropdownItem}
+                                onPress={() => selecionarProtocolo(item)}
+                            >
+                                <Text style={styles.dropdownItemText}>{item.titulo}</Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                )}
+
+                <TouchableOpacity
+                    style={[styles.primaryButton, !selecionado && styles.primaryButtonDisabled]}
+                    onPress={handleIniciarAvaliacao}
+                    disabled={!selecionado}
+                >
+                    <Text style={styles.primaryButtonText}>Iniciar avaliação de sintomas</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.emergencyButton} onPress={handleEmergencia}>
+                    <Text style={styles.emergencyButtonText}>EMERGÊNCIA</Text>
+                </TouchableOpacity>
+
+            </ScrollView>
+
+            <View style={styles.tabBar}>
+                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/')}>
+                    <Ionicons name="home" size={22} color="#1B1B1B" />
+                    <Text style={styles.tabLabel}>Início</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('signup')}>
+                    <Ionicons name="person-outline" size={22} color="#1B1B1B" />
+                    <Text style={styles.tabLabel}>Perfil</Text>
+                </TouchableOpacity>
+            </View>
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    background: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+    },
+    scrollContent: {
+        flexGrow: 1,
+        paddingHorizontal: 24,
+        paddingTop: 32,
+        paddingBottom: 24,
+    },
+    logoWrapper: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 24,
+    },
+    logoIcon: {
+        width: 220,
+        height: 200,
+    },
+    title: {
+        fontSize: 26,
+        fontWeight: '800',
+        color: '#1B1B1B',
+        lineHeight: 32,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: '#6B6B6B',
+        marginTop: 10,
+        lineHeight: 20,
+    },
+    searchWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#B9E4D8',
+        borderRadius: 14,
+        paddingHorizontal: 14,
+        height: 52,
+        marginTop: 32,
+    },
+    searchIcon: {
+        marginRight: 8,
+    },
+    searchInput: {
+        flex: 1,
+        fontSize: 14,
+        color: '#333333',
+    },
+    dropdown: {
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E0E0E0',
+        borderRadius: 14,
+        marginTop: 8,
+        overflow: 'hidden',
+    },
+    dropdownItem: {
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F0F0F0',
+    },
+    dropdownItemText: {
+        fontSize: 14,
+        color: '#333333',
+    },
+    primaryButton: {
+        backgroundColor: '#4FA6D8',
+        borderRadius: 16,
+        height: 54,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 28,
+    },
+    primaryButtonDisabled: {
+        backgroundColor: '#B9D9EA',
+    },
+    primaryButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
+    },
+    emergencyButton: {
+        backgroundColor: '#E8262A',
+        borderRadius: 16,
+        height: 54,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 16,
+    },
+    emergencyButtonText: {
+        color: '#FFFFFF',
+        fontSize: 17,
+        fontWeight: '800',
+        letterSpacing: 0.5,
+    },
+    tabBar: {
+        flexDirection: 'row',
+        borderTopWidth: 1,
+        borderTopColor: '#E5E5E5',
+        paddingTop: 10,
+        paddingBottom: 22,
+        backgroundColor: '#FFFFFF',
+    },
+    tabItem: {
+        flex: 1,
+        alignItems: 'center',
+        gap: 4,
+    },
+    tabLabel: {
+        fontSize: 12,
+        color: '#1B1B1B',
+    },
+})

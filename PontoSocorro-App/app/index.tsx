@@ -61,6 +61,10 @@ export default function Index() {
         })
     }
 
+    const handleEmergencia = () => {
+        router.push('/emergencia')
+    }
+
     return (
         <View style={styles.background}>
             <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
@@ -123,10 +127,10 @@ export default function Index() {
                     <Text style={styles.tabLabel}>Início</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('signup')}>
-                    <Ionicons name="person-outline" size={22} color="#1B1B1B" />
-                    <Text style={styles.tabLabel}>Perfil</Text>
-                </TouchableOpacity>
+                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/signup')}>
+    <Ionicons name="person-outline" size={22} color="#1B1B1B" />
+    <Text style={styles.tabLabel}>Perfil</Text>
+</TouchableOpacity>
             </View>
         </View>
     )

@@ -149,7 +149,7 @@ export default function Signup() {
                         style={styles.input}
                     />
 
-                    <TouchableOpacity onPress={() => router.push('/')} activeOpacity={0.7}>
+                    <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
                         <Text style={styles.footerLink}>Já tem conta? Entre aqui</Text>
                     </TouchableOpacity>
                 </View>

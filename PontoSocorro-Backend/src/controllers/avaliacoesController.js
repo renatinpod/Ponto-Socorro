@@ -2,11 +2,8 @@ const pool = require('../config/db')
 
 async function criarAvaliacao(req, res, next) {
     try {
-        const { protocoloId, respostas, resultadoCor, carteiraSus } = req.body
-
-        if (!carteiraSus) {
-            return res.status(400).json({ erro: 'Carteira do SUS é obrigatória' })
-        }
+        const { protocoloId, respostas, resultadoCor } = req.body
+        const carteiraSus = req.usuario.carteiraDoSus
 
         const [result] = await pool.query(
             'INSERT INTO avaliacoes (Usuario_Carteira_do_SUS, protocolo_id, resultado_cor) VALUES (?, ?, ?)',

@@ -1,4 +1,5 @@
 const bcrypt = require('bcrypt')
+const jwt = require('jsonwebtoken')
 const pool = require('../config/db')
 
 async function register(req, res) {
@@ -83,8 +84,15 @@ async function login(req, res) {
             return res.status(401).json({ error: 'Senha incorreta' })
         }
 
+        const token = jwt.sign(
+            { carteiraDoSus: usuario.Carteira_do_SUS },
+            process.env.JWT_SECRET,
+            { expiresIn: '7d' }
+        )
+
         res.json({
             message: 'Login realizado com sucesso',
+            token,
             usuario: {
                 carteiraDoSus: usuario.Carteira_do_SUS,
                 nome: usuario.Nome,

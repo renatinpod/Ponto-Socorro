@@ -1,0 +1,171 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import api from '@/utils/api'
+
+type Pergunta = {
+    id: string
+    criterios: string[]
+    seSim: { resultado?: string; acao?: string } | string
+    seNao: { resultado?: string; acao?: string } | string
+}
+
+type ProtocoloConteudo = {
+    id: string
+    titulo: string
+    perguntas: Pergunta[]
+}
+
+type RespostaRegistrada = {
+    perguntaId: string
+    resposta: 'sim' | 'nao'
+}
+
+export default function Avaliacao() {
+    const { protocoloId } = useLocalSearchParams<{ protocoloId: string }>()
+
+    const [carregando, setCarregando] = useState(true)
+    const [conteudo, setConteudo] = useState<ProtocoloConteudo | null>(null)
+    const [perguntaAtualId, setPerguntaAtualId] = useState<string>('p1')
+    const [respostas, setRespostas] = useState<RespostaRegistrada[]>([])
+    const [enviando, setEnviando] = useState(false)
+
+    useEffect(() => {
+        async function carregarProtocolo() {
+            try {
+                const response = await api.get(`/api/protocolos/${protocoloId}`)
+                const conteudoParsed: ProtocoloConteudo = JSON.parse(response.data.conteudo)
+                setConteudo(conteudoParsed)
+            } catch (error) {
+                console.log('Erro ao carregar protocolo:', error)
+            } finally {
+                setCarregando(false)
+            }
+        }
+        carregarProtocolo()
+    }, [protocoloId])
+
+    const perguntaAtual = conteudo?.perguntas.find((p) => p.id === perguntaAtualId)
+
+    const finalizarAvaliacao = async (resultadoCor: string, respostasFinais: RespostaRegistrada[]) => {
+        setEnviando(true)
+        try {
+            await api.post('/api/avaliacoes', {
+                protocoloId,
+                respostas: respostasFinais,
+                resultadoCor
+            })
+        } catch (error) {
+            console.log('Erro ao salvar avaliação:', error)
+        } finally {
+            setEnviando(false)
+        }
+
+        if (resultadoCor === 'vermelho' || resultadoCor === 'laranja') {
+            router.replace('/emergencia')
+        } else {
+            router.replace('/ubs')
+        }
+    }
+
+    const responder = (resposta: 'sim' | 'nao') => {
+        if (!perguntaAtual) return
+
+        const novaResposta: RespostaRegistrada = { perguntaId: perguntaAtual.id, resposta }
+        const respostasAtualizadas = [...respostas, novaResposta]
+        setRespostas(respostasAtualizadas)
+
+        const proximo = resposta === 'sim' ? perguntaAtual.seSim : perguntaAtual.seNao
+
+        if (typeof proximo === 'string') {
+            setPerguntaAtualId(proximo)
+            return
+        }
+
+        if (proximo.resultado) {
+            finalizarAvaliacao(proximo.resultado, respostasAtualizadas)
+            return
+        }
+
+        if (proximo.acao === 'usar_outro_fluxograma') {
+            router.replace('/')
+        }
+    }
+
+    if (carregando) {
+        return (
+            <View style={styles.center}>
+                <ActivityIndicator size="large" color="#4FA6D8" />
+            </View>
+        )
+    }
+
+    if (!conteudo || !perguntaAtual) {
+        return (
+            <View style={styles.center}>
+                <Text>Não foi possível carregar a avaliação.</Text>
+            </View>
+        )
+    }
+
+    return (
+        <View style={styles.background}>
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                    <Text style={styles.backButtonText}>← Avaliação de sintomas</Text>
+                </TouchableOpacity>
+
+                <Text style={styles.subtitle}>{conteudo.titulo}</Text>
+
+                <View style={styles.criteriosBox}>
+                    {perguntaAtual.criterios.map((criterio, index) => (
+                        <Text key={index} style={styles.criterioText}>• {criterio}</Text>
+                    ))}
+                </View>
+
+                <Text style={styles.aviso}>
+                    Nosso sistema não substitui uma consulta médica.
+                </Text>
+
+                <TouchableOpacity
+                    style={styles.button}
+                    onPress={() => responder('sim')}
+                    disabled={enviando}
+                >
+                    <Text style={styles.buttonText}>Sim</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                    style={styles.button}
+                    onPress={() => responder('nao')}
+                    disabled={enviando}
+                >
+                    <Text style={styles.buttonText}>Não</Text>
+                </TouchableOpacity>
+            </ScrollView>
+        </View>
+    )
+}
+
+const styles = StyleSheet.create({
+    background: { flex: 1, backgroundColor: '#FFFFFF' },
+    scrollContent: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
+    center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+    backButton: { marginBottom: 24 },
+    backButtonText: { fontSize: 18, fontWeight: '600', color: '#1B1B1B' },
+    subtitle: { fontSize: 20, fontWeight: '700', marginBottom: 20, color: '#1B1B1B' },
+    criteriosBox: { marginBottom: 20 },
+    criterioText: { fontSize: 16, color: '#333333', marginBottom: 8, lineHeight: 22 },
+    aviso: { fontSize: 13, color: '#4FA6D8', marginBottom: 32 },
+    button: {
+        borderWidth: 1,
+        borderColor: '#4FA6D8',
+        borderRadius: 20,
+        paddingVertical: 14,
+        alignItems: 'center',
+        marginBottom: 16,
+        alignSelf: 'flex-end',
+        paddingHorizontal: 40
+    },
+    buttonText: { color: '#4FA6D8', fontSize: 16, fontWeight: '600' }
+})

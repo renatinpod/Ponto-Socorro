@@ -1,9 +1,10 @@
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
-import { Link, router } from 'expo-router'
+import { router } from 'expo-router'
 import { useState } from "react"
 import { Alert, Image, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
 import api from '@/utils/api'
+import { useAuth } from '@/contexts/AuthContext'
 
 export default function Signup() {
     const [nome, setNome] = useState('')
@@ -17,6 +18,7 @@ export default function Signup() {
     const [senha, setSenha] = useState('')
     const [confirmarSenha, setConfirmarSenha] = useState('')
     const [buscandoCep, setBuscandoCep] = useState(false)
+    const { login } = useAuth()
 
     const buscarCep = async (valor: string) => {
         setCep(valor)
@@ -62,6 +64,14 @@ export default function Signup() {
                 senha,
                 confirmacaoSenha: confirmarSenha,
             })
+
+            const loginResponse = await api.post('/api/auth/login', {
+                carteiraDoSus,
+                senha,
+            })
+
+            await login(loginResponse.data.token, loginResponse.data.usuario)
+
             Alert.alert('Sucesso', 'Conta criada com sucesso!')
             router.push('/')
         } catch (error: any) {
@@ -93,6 +103,15 @@ export default function Signup() {
                         style={styles.input}
                     />
 
+                    <Input
+                        placeholder="Digite seu CPF"
+                        placeholderTextColor="#7D7D7D"
+                        keyboardType="numeric"
+                        value={cpf}
+                        onChangeText={setCpf}
+                        style={styles.input}
+                    />
+                    
                     <Input
                         placeholder="Número do CNS"
                         placeholderTextColor="#7D7D7D"

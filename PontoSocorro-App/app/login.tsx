@@ -1,13 +1,15 @@
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
-import { Link, router } from 'expo-router'
+import { router } from 'expo-router'
 import { useState } from "react"
 import { Alert, Image, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native"
 import api from '@/utils/api'
+import { useAuth } from '@/contexts/AuthContext'
 
 export default function Login() {
     const [carteiraDoSus, setCarteiraDoSus] = useState('')
     const [senha, setSenha] = useState('')
+    const { login } = useAuth()
 
     const handleLogin = async () => {
         if (!carteiraDoSus || !senha) {
@@ -19,6 +21,9 @@ export default function Login() {
                 carteiraDoSus,
                 senha,
             })
+
+            await login(response.data.token, response.data.usuario)
+
             Alert.alert('Sucesso', `Bem-vindo(a), ${response.data.usuario.nome}!`)
             router.push('/')
         } catch (error: any) {

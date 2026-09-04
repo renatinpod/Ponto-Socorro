@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
 
 type Pergunta = {
@@ -92,6 +92,14 @@ export default function Avaliacao() {
         }
     }
 
+    const handleVoltar = () => {
+        if (router.canGoBack()) {
+            router.back()
+        } else {
+            router.replace('/')
+        }
+    }
+
     if (carregando) {
         return (
             <View style={styles.center}>
@@ -111,9 +119,17 @@ export default function Avaliacao() {
     return (
         <View style={styles.background}>
             <ScrollView contentContainerStyle={styles.scrollContent}>
-                <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+                <TouchableOpacity onPress={handleVoltar} style={styles.backButton}>
                     <Text style={styles.backButtonText}>← Avaliação de sintomas</Text>
                 </TouchableOpacity>
+
+                <View style={styles.logoWrapper}>
+                    <Image
+                        source={require("../assets/images/LogoPontoSocorro.png")}
+                        style={styles.logoIcon}
+                        resizeMode="contain"
+                    />
+                </View>
 
                 <Text style={styles.subtitle}>{conteudo.titulo}</Text>
 
@@ -167,5 +183,14 @@ const styles = StyleSheet.create({
         alignSelf: 'flex-end',
         paddingHorizontal: 40
     },
-    buttonText: { color: '#4FA6D8', fontSize: 16, fontWeight: '600' }
+    buttonText: { color: '#4FA6D8', fontSize: 16, fontWeight: '600' },
+    logoWrapper: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 20,
+    },
+    logoIcon: {
+        width: 280,
+        height: 260,
+    },
 })

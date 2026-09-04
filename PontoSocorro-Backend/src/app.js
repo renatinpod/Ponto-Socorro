@@ -5,6 +5,7 @@ const authRoutes = require('./routes/authRoutes')
 const enderecoRoutes = require('./routes/enderecoRoutes')
 const protocolosRoutes = require('./routes/protocolosRoutes')
 const avaliacoesRoutes = require('./routes/avaliacoesRoutes')
+const estabelecimentoRoutes = require('./routes/estabelecimentoRoutes')
 const errorHandler = require('./middlewares/errorHandler')
 
 const app = express()
@@ -16,6 +17,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/endereco', enderecoRoutes)
 app.use('/api/protocolos', protocolosRoutes)
 app.use('/api/avaliacoes', avaliacoesRoutes)
+app.use('/api/estabelecimentos', estabelecimentoRoutes)
 
 app.use(errorHandler)
 

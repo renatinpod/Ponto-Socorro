@@ -65,6 +65,15 @@ export default function Index() {
         router.push('/emergencia')
     }
 
+    // TODO: botão temporário só para testar a tela de UBS com dados reais da API.
+    // Remover quando integrarmos a navegação real (ex: a partir do resultado da triagem).
+    const handleTestarUbs = () => {
+        router.push({
+            pathname: '/ubs',
+            params: { cnes: '2122650' }
+        })
+    }
+
     return (
         <View style={styles.background}>
             <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
@@ -119,6 +128,10 @@ export default function Index() {
                     <Text style={styles.emergencyButtonText}>EMERGÊNCIA</Text>
                 </TouchableOpacity>
 
+                <TouchableOpacity style={styles.testButton} onPress={handleTestarUbs}>
+                    <Text style={styles.testButtonText}>[TESTE] Ver UBS (CNES 2122650)</Text>
+                </TouchableOpacity>
+
             </ScrollView>
 
             <View style={styles.tabBar}>
@@ -153,8 +166,8 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     logoIcon: {
-        width: 220,
-        height: 200,
+        width: 3500,
+        height: 280,
     },
     title: {
         fontSize: 26,
@@ -233,6 +246,21 @@ const styles = StyleSheet.create({
         fontSize: 17,
         fontWeight: '800',
         letterSpacing: 0.5,
+    },
+    testButton: {
+        backgroundColor: '#FFF3CD',
+        borderRadius: 12,
+        height: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 16,
+        borderWidth: 1,
+        borderColor: '#E0C25A',
+    },
+    testButtonText: {
+        color: '#8A6D00',
+        fontSize: 13,
+        fontWeight: '600',
     },
     tabBar: {
         flexDirection: 'row',

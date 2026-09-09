@@ -1,12 +1,8 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Image, Linking, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-// import api from '../../utils/api' // descomente quando for buscar os dados reais
 
-// ---------------------------------------------------------------
-// Tipo esperado da unidade. Ajuste os campos conforme o seu JSON/API.
-// ---------------------------------------------------------------
 type Unidade = {
     nome: string
     tipo: string
@@ -18,40 +14,22 @@ type Unidade = {
 }
 
 export default function Emergencia() {
-    // ---------------------------------------------------------------
-    // Dado de exemplo (placeholder). Troque pelo fetch da sua API/JSON,
-    // ex: buscar a unidade mais próxima com base na localização do usuário.
-    // ---------------------------------------------------------------
-    const [unidade, setUnidade] = useState<Unidade>({
-        nome: 'Casa de Caridade',       // TODO: puxar do JSON (nome da unidade)
-        tipo: 'Hospital',                // TODO: puxar do JSON (tipo da unidade)
-        horario: 'Aberto 24 horas',      // TODO: puxar do JSON (horário de funcionamento)
-        distancia: '6,7 km de distância',// TODO: puxar do JSON (distância calculada)
-        telefone: '',                    // TODO: telefone da unidade, usado no botão "Ligar para a unidade"
-        latitude: undefined,             // TODO: usado no botão "Ver no mapa"
+    const [unidade] = useState<Unidade>({   //ta estatico
+        nome: 'Casa de Caridade',
+        tipo: 'Hospital',
+        horario: 'Aberto 24 horas',
+        distancia: '6,7 km de distância',
+        telefone: '',
+        latitude: undefined,
         longitude: undefined,
     })
-
-    useEffect(() => {
-        // Exemplo de como isso ficaria futuramente:
-        // async function carregarUnidadeMaisProxima() {
-        //     const response = await api.get('/api/unidades/mais-proxima')
-        //     setUnidade(response.data)
-        // }
-        // carregarUnidadeMaisProxima()
-    }, [])
 
     const handleAcionarSamu = () => {
         Linking.openURL('tel:192')
     }
 
     const handleVerNoMapa = () => {
-        if (unidade.latitude && unidade.longitude) {
-            Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${unidade.latitude},${unidade.longitude}`)
-        } else {
-            // TODO: sem coordenadas ainda -> pode navegar para a tela de mapa interna
-            router.push('/mapa')
-        }
+        //fazer ainda
     }
 
     const handleLigarParaUnidade = () => {
@@ -69,7 +47,6 @@ export default function Emergencia() {
 
                 <Text style={styles.headerTitle}>Ponto de emergência{'\n'}mais próximo</Text>
 
-                {/* Insira sua imagem de logo aqui, ex: require("../assets/images/LogoPontoSocorro.png") */}
                 <Image source={require("../assets/images/LogoPontoSocorro.png")} style={styles.logo} />
             </SafeAreaView>
 
@@ -85,10 +62,6 @@ export default function Emergencia() {
                         <Text style={styles.unidadeDetalhe}>{unidade.horario}</Text>
                         <Text style={styles.unidadeDetalhe}>{unidade.distancia}</Text>
                     </View>
-
-                    <TouchableOpacity>
-                        <Ionicons name="information-circle" size={26} color="#111" />
-                    </TouchableOpacity>
                 </View>
 
                 <View style={styles.actionsCard}>
@@ -112,7 +85,7 @@ export default function Emergencia() {
                     <Text style={styles.navLabel}>Início</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.navItem} onPress={() => router.push('/perfil')}>
+                <TouchableOpacity style={styles.navItem} onPress={() => router.push('/signup')}>
                     <Ionicons name="person-circle-outline" size={24} color="#333" />
                     <Text style={styles.navLabel}>Perfil</Text>
                 </TouchableOpacity>

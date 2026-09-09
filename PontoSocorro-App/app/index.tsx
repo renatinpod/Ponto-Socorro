@@ -3,8 +3,13 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
-
-type Protocolo = {
+    //vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
+    //vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
+    //depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
+    //falta a parte de geolocalização e de perfil, alem de arrumar algumas paginas para se o usuario esta ou nao cadastrado
+    //o banco de dados esta ABSURDAMENTE grande e tem q cadastrar as UBSs por fora no phpMyAdmin pelo ngc de importar la ->É SÓ IMPORTAR<-
+    //o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
+    type Protocolo = {
     id: string
     titulo: string
     palavras_chave: string
@@ -65,11 +70,9 @@ export default function Index() {
         router.push('/emergencia')
     }
 
-    // TODO: botão temporário só para testar a tela de UBS com dados reais da API.
-    // Remover quando integrarmos a navegação real (ex: a partir do resultado da triagem).
-    const handleTestarUbs = () => {
+    const handleTestarUbs = () => {             //apagar depois
         router.push({
-            pathname: '/ubs',
+            pathname: '/ubs',                   //
             params: { cnes: '2122650' }
         })
     }
@@ -128,8 +131,8 @@ export default function Index() {
                     <Text style={styles.emergencyButtonText}>EMERGÊNCIA</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.testButton} onPress={handleTestarUbs}>
-                    <Text style={styles.testButtonText}>[TESTE] Ver UBS (CNES 2122650)</Text>
+                <TouchableOpacity style={styles.testButton} onPress={handleTestarUbs}>      
+                    <Text style={styles.testButtonText}>ver unidade de saude, pra mudar só ir no handle la em cima </Text>    
                 </TouchableOpacity>
 
             </ScrollView>

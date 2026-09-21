@@ -4,17 +4,20 @@ import { useEffect, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
 import { useAuth } from '@/contexts/AuthContext'
-    //vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
-    //vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
-    //depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
-    //falta a parte de geolocalização e de perfil, alem de arrumar algumas paginas para se o usuario esta ou nao cadastrado
-    //o banco de dados esta ABSURDAMENTE grande e tem q cadastrar as UBSs por fora no phpMyAdmin pelo ngc de importar la ->É SÓ IMPORTAR<-
-    //o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
-    type Protocolo = {
+//vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
+//vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
+//depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
+//falta a parte de geolocalização e de perfil, alem de arrumar algumas paginas para se o usuario esta ou nao cadastrado
+//o banco de dados esta ABSURDAMENTE grande e tem q cadastrar as UBSs por fora no phpMyAdmin pelo ngc de importar la ->É SÓ IMPORTAR<-
+//o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
+type Protocolo = {
     id: string
     titulo: string
     palavras_chave: string
 }
+const normalizar = (s: string) =>
+    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const IGNORAR = new Set(['de', 'da', 'do', 'das', 'dos', 'na', 'no', 'nas', 'nos', 'em', 'e', 'o', 'a', 'com', 'meu', 'minha', 'um', 'uma', 'que', 'para', 'pra'])
 
 export default function Index() {
     const { usuario, carregando } = useAuth()
@@ -39,19 +42,27 @@ export default function Index() {
         setBusca(texto)
         setSelecionado(null)
 
-        if (texto.trim() === '') {
+        const consulta = normalizar(texto)
+        const palavras = consulta.split(/\s+/).filter((w) => w.length > 1 && !IGNORAR.has(w))
+        if (palavras.length === 0) {
             setFiltrados([])
             return
         }
 
-        const termo = texto.toLowerCase()
-        const resultado = protocolos.filter((p) => {
-            const tituloMatch = p.titulo.toLowerCase().includes(termo)
-            const chaveMatch = p.palavras_chave?.toLowerCase().includes(termo)
-            return tituloMatch || chaveMatch
-        })
+        const achados: { p: Protocolo; score: number }[] = []
+        for (const p of protocolos) {
+            const titulo = normalizar(p.titulo)
+            const chaves = normalizar(p.palavras_chave ?? '')
+            if (!palavras.every((w) => (titulo + ' ' + chaves).includes(w))) continue
 
-        setFiltrados(resultado)
+            let score = 0
+            if (chaves.split(',').map((t) => t.trim()).includes(consulta)) score += 5
+            if (chaves.includes(consulta)) score += 3
+            if (palavras.every((w) => titulo.includes(w))) score += 2
+            achados.push({ p, score })
+        }
+        achados.sort((a, b) => b.score - a.score)
+        setFiltrados(achados.map((a) => a.p))
     }
 
     const selecionarProtocolo = (protocolo: Protocolo) => {
@@ -70,13 +81,6 @@ export default function Index() {
 
     const handleEmergencia = () => {
         router.push('/emergencia')
-    }
-
-    const handleTestarUbs = () => {             //apagar depois
-        router.push({
-            pathname: '/ubs',                   //
-            params: { cnes: '2122650' }
-        })
     }
 
     return (
@@ -132,11 +136,6 @@ export default function Index() {
                 <TouchableOpacity style={styles.emergencyButton} onPress={handleEmergencia}>
                     <Text style={styles.emergencyButtonText}>EMERGÊNCIA</Text>
                 </TouchableOpacity>
-
-                <TouchableOpacity style={styles.testButton} onPress={handleTestarUbs}>      
-                    <Text style={styles.testButtonText}>ver unidade de saude, pra mudar só ir no handle la em cima </Text>    
-                </TouchableOpacity>
-
             </ScrollView>
 
             {!carregando && (

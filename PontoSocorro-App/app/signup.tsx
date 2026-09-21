@@ -2,9 +2,17 @@ import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
 import { useState } from "react"
-import { Alert, Image, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
+import { Alert, Image, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
 import api from '@/utils/api'
 import { useAuth } from '@/contexts/AuthContext'
+
+const mostrarAlerta = (titulo: string, mensagem: string) => {
+    if (Platform.OS === 'web') {
+        window.alert(`${titulo}\n\n${mensagem}`)
+    } else {
+        Alert.alert(titulo, mensagem)
+    }
+}
 
 export default function Signup() {
     const [nome, setNome] = useState('')
@@ -33,7 +41,7 @@ export default function Signup() {
             setBairro(response.data.bairro)
             setMunicipio(response.data.municipio)
         } catch (error) {
-            Alert.alert('Erro', 'CEP não encontrado')
+            mostrarAlerta('Erro', 'CEP não encontrado')
             setRua('')
             setBairro('')
             setMunicipio('')
@@ -42,15 +50,77 @@ export default function Signup() {
         }
     }
 
+    // validação, provavelmente vou ter que em uns ngc a mais
+
+    const validarCpf = (valor: string) => {
+        const cpfLimpo = valor.replace(/\D/g, '')
+        return cpfLimpo.length === 11
+    }
+
+    const validarCns = (valor: string) => {
+        const cnsLimpo = valor.replace(/\D/g, '')
+        return cnsLimpo.length === 15
+    }
+
+    const validarSenha = (valor: string) => {
+        const temMaiuscula = /[A-Z]/.test(valor)
+        const temCaractereEspecial = /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(valor)
+        const tamanhoValido = valor.length >= 8
+
+        if (!tamanhoValido) return 'A senha deve ter no mínimo 8 caracteres'
+        if (!temMaiuscula) return 'A senha deve conter ao menos uma letra maiúscula'
+        if (!temCaractereEspecial) return 'A senha deve conter ao menos um caractere especial'
+        return null
+    }
+
+    const getCamposFaltando = () => {
+        const campos: { valor: string; label: string }[] = [
+            { valor: nome, label: 'Nome' },
+            { valor: cpf, label: 'CPF' },
+            { valor: carteiraDoSus, label: 'Número do CNS' },
+            { valor: cep, label: 'CEP' },
+            { valor: rua, label: 'Rua' },
+            { valor: bairro, label: 'Bairro' },
+            { valor: municipio, label: 'Município' },
+            { valor: numero, label: 'Número da residência' },
+            { valor: senha, label: 'Senha' },
+            { valor: confirmarSenha, label: 'Confirmação de senha' },
+        ]
+
+        return campos.filter(campo => !campo.valor.trim()).map(campo => campo.label)
+    }
+
     const handleCadastro = async () => {
-        if (!nome || !cpf || !carteiraDoSus || !cep || !numero || !rua || !bairro || !municipio || !senha || !confirmarSenha) {
-            Alert.alert('Erro', 'Preencha todos os campos')
+        const camposFaltando = getCamposFaltando()
+        if (camposFaltando.length > 0) {
+            mostrarAlerta(
+                'Campos obrigatórios',
+                `Faltando preencher:\n- ${camposFaltando.join('\n- ')}`
+            )
             return
         }
+
+        if (!validarCpf(cpf)) {
+            mostrarAlerta('Erro', 'O CPF deve conter 11 dígitos')
+            return
+        }
+
+        if (!validarCns(carteiraDoSus)) {
+            mostrarAlerta('Erro', 'O número do CNS deve conter 15 dígitos')
+            return
+        }
+
+        const erroSenha = validarSenha(senha)
+        if (erroSenha) {
+            mostrarAlerta('Erro', erroSenha)
+            return
+        }
+
         if (senha !== confirmarSenha) {
-            Alert.alert('Erro', 'As senhas não coincidem')
+            mostrarAlerta('Erro', 'As senhas não coincidem')
             return
         }
+
         try {
             await api.post('/api/auth/register', {
                 nome,
@@ -72,18 +142,18 @@ export default function Signup() {
 
             await login(loginResponse.data.token, loginResponse.data.usuario)
 
-            Alert.alert('Sucesso', 'Conta criada com sucesso!')
+            mostrarAlerta('Sucesso', 'Conta criada com sucesso!')
             router.push('/')
         } catch (error: any) {
             console.log('Erro:', JSON.stringify(error.response?.data))
-            Alert.alert('Erro', error.response?.data?.error || 'Erro ao criar conta. Tente novamente.')
+            mostrarAlerta('Erro', error.response?.data?.error || 'Erro ao criar conta. Tente novamente.')
         }
     }
 
     return (
         <View style={styles.background}>
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-                
+
                 <View style={styles.logoWrapper}>
                     <Image
                         source={require("../assets/images/LogoPontoSocorro.png")}
@@ -109,15 +179,17 @@ export default function Signup() {
                         keyboardType="numeric"
                         value={cpf}
                         onChangeText={setCpf}
+                        maxLength={11}
                         style={styles.input}
                     />
-                    
+
                     <Input
                         placeholder="Número do CNS"
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={carteiraDoSus}
                         onChangeText={setCarteiraDoSus}
+                        maxLength={15}
                         style={styles.input}
                     />
 
@@ -158,6 +230,10 @@ export default function Signup() {
                         onChangeText={setSenha}
                         style={styles.input}
                     />
+
+                    <Text style={styles.senhaHint}>
+                        Mínimo 8 caracteres, com 1 letra maiúscula e 1 caractere especial
+                    </Text>
 
                     <Input
                         placeholder="Confirme sua senha"
@@ -253,6 +329,14 @@ const styles = StyleSheet.create({
         color: '#E0F2FE',
         fontSize: 12,
         textAlign: 'center',
+    },
+    senhaHint: {
+        color: '#E0F2FE',
+        fontSize: 11,
+        textAlign: 'center',
+        marginTop: -8,
+        marginBottom: 12,
+        paddingHorizontal: 8,
     },
     button: {
         width: '100%',

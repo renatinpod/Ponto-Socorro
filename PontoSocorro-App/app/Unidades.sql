@@ -1,6 +1,6 @@
 USE pontosocorro;
 
-INSERT IGNORE INTO equipamentos (nome_equipmento) VALUES ('Clínicas Básicas'); -- saporra aqui ta dando erro ai tem q ignorar
+INSERT IGNORE INTO equipamentos (nome_equipmento) VALUES ('Clínicas Básicas');
 
 -- PSF I Quinta Residência (CNES 2122537)
 INSERT INTO Endereco (Rua, Numero, Bairro, CEP, Municipio) VALUES ('Antônio Fernandes Valentim', 'S/N', 'Redentor', '36707116', 'Leopoldina');
@@ -34,12 +34,13 @@ INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquip
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2122561', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Nebulização';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2122561', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Curativo';
 
--- PSF V Bela Vista II / Nova Leopoldina (CNES 2205653)
+-- PSF V Bela Vista II (CNES 2205653)
+-- CORRIGIDO: CNES/Datasus lista 'Sala de Imunização' para esta unidade, não 'Sala de Enfermagem'
 INSERT INTO Endereco (Rua, Numero, Bairro, CEP, Municipio) VALUES ('Av. dos Expedicionários', 'S/N', 'Bela Vista', '36703000', 'Leopoldina');
-INSERT INTO Estabelecimento_de_saude (CNES, Tipo, Nome, Horario_de_atendimento, Telefone, idEndereco) VALUES ('2205653', 'Unidade Básica de Saúde', 'PSF V Bela Vista II / Nova Leopoldina', 'Segunda a sexta, 07:00 às 16:00', '(32)3694-4250', LAST_INSERT_ID());
+INSERT INTO Estabelecimento_de_saude (CNES, Tipo, Nome, Horario_de_atendimento, Telefone, idEndereco) VALUES ('2205653', 'Unidade Básica de Saúde', 'PSF V Bela Vista II', 'Segunda a sexta, 07:00 às 16:00', '(32)3694-4250', LAST_INSERT_ID());
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Equipamento Odontológico Clínicas Básicas';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Clínicas Básicas';
-INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Enfermagem';
+INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Imunização';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Nebulização';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Curativo';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '2205653', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Eletrocardiógrafo';
@@ -108,6 +109,14 @@ INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquip
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '6911331', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Nebulização';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '6911331', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Curativo';
 INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '6911331', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Eletrocardiógrafo';
+
+-- PSF XIV Nova Leopoldina (CNES 7098006)
+INSERT INTO Endereco (Rua, Numero, Bairro, CEP, Municipio) VALUES ('Av. dos Expedicionários', 'S/N', 'Bela Vista', '36703000', 'Leopoldina');
+INSERT INTO Estabelecimento_de_saude (CNES, Tipo, Nome, Horario_de_atendimento, Telefone, idEndereco) VALUES ('7098006', 'Unidade Básica de Saúde', 'PSF XIV Nova Leopoldina', 'Segunda a sexta, 07:00 às 16:00', '(32)3694-4250', LAST_INSERT_ID());
+INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '7098006', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Clínicas Básicas';
+INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '7098006', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Enfermagem';
+INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '7098006', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Nebulização';
+INSERT INTO estabelecimento_equipamentos (Estabelecimento_de_saude_CNES, idEquipamento) SELECT '7098006', idEquipamento FROM equipamentos WHERE nome_equipmento = 'Sala de Curativo';
 
 -- Casa de Caridade Leopoldinense (CNES 2122650)
 INSERT INTO Endereco (Rua, Numero, Bairro, CEP, Municipio) VALUES ('Padre Júlio', '138', 'Centro', '36700124', 'Leopoldina');

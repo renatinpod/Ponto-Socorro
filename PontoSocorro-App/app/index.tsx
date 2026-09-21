@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
+import { useAuth } from '@/contexts/AuthContext'
     //vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
     //vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
     //depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
@@ -16,6 +17,7 @@ import api from '@/utils/api'
 }
 
 export default function Index() {
+    const { usuario, carregando } = useAuth()
     const [busca, setBusca] = useState('')
     const [protocolos, setProtocolos] = useState<Protocolo[]>([])
     const [filtrados, setFiltrados] = useState<Protocolo[]>([])
@@ -137,17 +139,27 @@ export default function Index() {
 
             </ScrollView>
 
-            <View style={styles.tabBar}>
-                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/')}>
-                    <Ionicons name="home" size={22} color="#1B1B1B" />
-                    <Text style={styles.tabLabel}>Início</Text>
-                </TouchableOpacity>
+            {!carregando && (
+                usuario ? (
+                    <View style={styles.tabBar}>
+                        <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/')}>
+                            <Ionicons name="home" size={22} color="#1B1B1B" />
+                            <Text style={styles.tabLabel}>Início</Text>
+                        </TouchableOpacity>
 
-                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/signup')}>
-    <Ionicons name="person-outline" size={22} color="#1B1B1B" />
-    <Text style={styles.tabLabel}>Perfil</Text>
-</TouchableOpacity>
-            </View>
+                        <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/perfil')}>
+                            <Ionicons name="person-outline" size={22} color="#1B1B1B" />
+                            <Text style={styles.tabLabel}>Perfil</Text>
+                        </TouchableOpacity>
+                    </View>
+                ) : (
+                    <View style={styles.cadastroBar}>
+                        <TouchableOpacity style={styles.cadastroButton} onPress={() => router.push('/signup')}>
+                            <Text style={styles.cadastroButtonText}>Cadastrar-se</Text>
+                        </TouchableOpacity>
+                    </View>
+                )
+            )}
         </View>
     )
 }
@@ -281,5 +293,25 @@ const styles = StyleSheet.create({
     tabLabel: {
         fontSize: 12,
         color: '#1B1B1B',
+    },
+    cadastroBar: {
+        borderTopWidth: 1,
+        borderTopColor: '#E5E5E5',
+        paddingTop: 16,
+        paddingBottom: 22,
+        paddingHorizontal: 24,
+        backgroundColor: '#FFFFFF',
+    },
+    cadastroButton: {
+        backgroundColor: '#4FA6D8',
+        borderRadius: 16,
+        height: 54,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cadastroButtonText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        fontWeight: '700',
     },
 })

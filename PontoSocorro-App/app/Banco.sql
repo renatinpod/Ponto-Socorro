@@ -90,7 +90,7 @@ CREATE TABLE protocolos_triagem (
 
 CREATE TABLE avaliacoes (
     idAvaliacao INT AUTO_INCREMENT PRIMARY KEY,
-    Usuario_Carteira_do_SUS VARCHAR(15) NOT NULL,
+    Usuario_Carteira_do_SUS VARCHAR(15) NOT NULL, --quase crtz q nao pode ser not null
     protocolo_id VARCHAR(50) NOT NULL,
     resultado_cor ENUM('vermelho', 'laranja', 'amarelo', 'verde', 'azul') NOT NULL,
     data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,

@@ -7,7 +7,9 @@ CREATE TABLE Endereco (
     Bairro VARCHAR(60) NOT NULL,
     CEP CHAR(8) NOT NULL,
     Municipio VARCHAR(60) NOT NULL,
-    Complemento VARCHAR(100)
+    Complemento VARCHAR(100),
+    Latitude DECIMAL(10,7) NULL,
+    Longitude DECIMAL(10,7) NULL
 );
 
 CREATE TABLE Usuario (
@@ -28,6 +30,8 @@ CREATE TABLE Estabelecimento_de_saude (
     Nome VARCHAR(100) NOT NULL,
     Horario_de_atendimento VARCHAR(100),
     Telefone VARCHAR(15),
+	Latitude DECIMAL(10,7) NULL,
+    Longitude DECIMAL(10,7) NULL,
     idEndereco INT NOT NULL UNIQUE,
     CONSTRAINT fk_estabelecimento_endereco
 	FOREIGN KEY (idEndereco) REFERENCES Endereco(idEndereco)

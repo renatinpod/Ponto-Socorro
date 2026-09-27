@@ -41,10 +41,12 @@ async function buscarPerfil(req, res, next) {
 async function atualizarPerfil(req, res, next) {
     try {
         const carteiraSus = req.usuario.carteiraDoSus
-        const { cep, rua, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
+        const { cep, rua, numero, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
 
         const [usuarios] = await pool.query(
-            'SELECT idEndereco, Senha FROM Usuario WHERE Carteira_do_SUS = ?',
+            `SELECT u.idEndereco, u.Senha, e.CEP, e.Rua, e.Numero, e.Bairro, e.Municipio
+             FROM Usuario u JOIN Endereco e ON e.idEndereco = u.idEndereco
+             WHERE u.Carteira_do_SUS = ?`,
             [carteiraSus]
         )
 
@@ -54,10 +56,18 @@ async function atualizarPerfil(req, res, next) {
 
         const { idEndereco, Senha: senhaHashAtual } = usuarios[0]
 
-        if (cep && rua && bairro && municipio) {
+        if (cep && rua && bairro && municipio && numero) {
+            const anterior = usuarios[0]
+            const normalizar = (texto) => String(texto || '').trim().toLocaleLowerCase('pt-BR')
+            const enderecoMudou = anterior.CEP.replace(/\D/g, '') !== cep.replace(/\D/g, '') ||
+                normalizar(anterior.Rua) !== normalizar(rua) ||
+                normalizar(anterior.Numero) !== normalizar(numero) ||
+                normalizar(anterior.Bairro) !== normalizar(bairro) ||
+                normalizar(anterior.Municipio) !== normalizar(municipio)
             await pool.query(
-                'UPDATE Endereco SET CEP = ?, Rua = ?, Bairro = ?, Municipio = ? WHERE idEndereco = ?',
-                [cep.replace(/\D/g, ''), rua, bairro, municipio, idEndereco]
+                `UPDATE Endereco SET CEP = ?, Rua = ?, Numero = ?, Bairro = ?, Municipio = ?
+                 ${enderecoMudou ? ', Latitude = NULL, Longitude = NULL' : ''} WHERE idEndereco = ?`,
+                [cep.replace(/\D/g, ''), rua, numero.trim(), bairro, municipio, idEndereco]
             )
         }
 

@@ -6,16 +6,17 @@ import {
     ScrollView,
     TouchableOpacity,
     ActivityIndicator,
-    Image,
     Platform,
     Alert,
 } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import api from '@/utils/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { Input } from '@/components/Input'
 import { Button } from '@/components/Button'
+import { AppHeader } from '@/components/AppHeader'
+import { NavigationBar } from '@/components/NavigationBar'
 
 const mostrarAlerta = (titulo: string, mensagem: string) => {
     if (Platform.OS === 'web') {
@@ -51,6 +52,7 @@ type Perfil = {
 }
 
 export default function Perfil() {
+    const { resultadoCor } = useLocalSearchParams<{ resultadoCor?: string }>()
     const { logout } = useAuth()
 
     const [dados, setDados] = useState<Perfil | null>(null)
@@ -62,6 +64,7 @@ export default function Perfil() {
 
     const [cep, setCep] = useState('')
     const [rua, setRua] = useState('')
+    const [numero, setNumero] = useState('')
     const [bairro, setBairro] = useState('')
     const [municipio, setMunicipio] = useState('')
     const [buscandoCep, setBuscandoCep] = useState(false)
@@ -80,6 +83,7 @@ export default function Perfil() {
             setDados(response.data)
             setCep(response.data.endereco.cep)
             setRua(response.data.endereco.rua)
+            setNumero(response.data.endereco.numero)
             setBairro(response.data.endereco.bairro)
             setMunicipio(response.data.endereco.municipio)
         } catch (error) {
@@ -115,6 +119,7 @@ export default function Perfil() {
         if (!dados) return
         setCep(dados.endereco.cep)
         setRua(dados.endereco.rua)
+        setNumero(dados.endereco.numero)
         setBairro(dados.endereco.bairro)
         setMunicipio(dados.endereco.municipio)
         setNovaSenha('')
@@ -131,8 +136,8 @@ export default function Perfil() {
     }
 
     async function salvarEdicao() {
-        if (!rua || !bairro || !municipio) {
-            mostrarAlerta('Erro', 'CEP inválido ou endereço não encontrado')
+        if (!rua || !bairro || !municipio || !numero.trim()) {
+            mostrarAlerta('Erro', 'Informe um endereço completo, incluindo o número')
             return
         }
 
@@ -159,6 +164,7 @@ export default function Perfil() {
             await api.put('/api/usuario/perfil', {
                 cep,
                 rua,
+                numero: numero.trim(),
                 bairro,
                 municipio,
                 senhaAtual: novaSenha ? senhaAtual : undefined,
@@ -204,19 +210,8 @@ export default function Perfil() {
 
     return (
         <View style={styles.container}>
+            <AppHeader voltar />
             <ScrollView contentContainerStyle={styles.scrollContent}>
-                <TouchableOpacity style={styles.voltar} onPress={() => router.back()}>
-                    <Ionicons name="arrow-back" size={24} color="#1B1B1B" />
-                </TouchableOpacity>
-
-                <View style={styles.logoWrapper}>
-                    <Image
-                        source={require('../assets/images/LogoPontoSocorro.png')}
-                        style={styles.logoIcon}
-                        resizeMode="contain"
-                    />
-                </View>
-
                 <Text style={styles.secaoTitulo}>Meu Perfil</Text>
 
                 <View style={styles.campo}>
@@ -270,6 +265,14 @@ export default function Perfil() {
                             </Text>
                         )}
 
+                        <Text style={styles.campoLabel}>Número da residência</Text>
+                        <Input
+                            placeholder="Número ou S/N"
+                            value={numero}
+                            onChangeText={setNumero}
+                            style={styles.input}
+                        />
+
                         <Text style={[styles.campoLabel, { marginTop: 12 }]}>Nova senha (opcional)</Text>
                         <Input
                             placeholder="Deixe em branco para manter a atual"
@@ -322,17 +325,7 @@ export default function Perfil() {
                 </TouchableOpacity>
             </ScrollView>
 
-            <View style={styles.tabBar}>
-                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/')}>
-                    <Ionicons name="home-outline" size={22} color="#1B1B1B" />
-                    <Text style={styles.tabLabel}>Início</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/perfil')}>
-                    <Ionicons name="person" size={22} color="#1B1B1B" />
-                    <Text style={styles.tabLabel}>Perfil</Text>
-                </TouchableOpacity>
-            </View>
+            <NavigationBar pagina="perfil" resultadoCor={resultadoCor} />
         </View>
     )
 }

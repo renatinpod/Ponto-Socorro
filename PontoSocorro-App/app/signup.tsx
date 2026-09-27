@@ -2,7 +2,8 @@ import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
 import { useState } from "react"
-import { Alert, Image, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
+import { Alert, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
+import { AppHeader } from '@/components/AppHeader'
 import api from '@/utils/api'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -29,8 +30,9 @@ export default function Signup() {
     const { login } = useAuth()
 
     const buscarCep = async (valor: string) => {
-        setCep(valor)
-        const cepLimpo = valor.replace(/\D/g, '')
+        const cepFormatado = formatarCEP(valor)
+        setCep(cepFormatado)
+        const cepLimpo = cepFormatado.replace(/\D/g, '')
 
         if (cepLimpo.length !== 8) return
 
@@ -48,6 +50,24 @@ export default function Signup() {
         } finally {
             setBuscandoCep(false)
         }
+    }
+
+    const formatarCPF = (valor: string) => {
+        const numeros = valor.replace(/\D/g, '').slice(0, 11)
+        return numeros.replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d)/, '$1.$2')
+            .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+    }
+
+    const formatarCEP = (valor: string) => {
+        const numeros = valor.replace(/\D/g, '').slice(0, 8)
+        return numeros.replace(/(\d{5})(\d)/, '$1-$2')
+    }
+
+    const formatarCNS = (valor: string) => {
+        const numeros = valor.replace(/\D/g, '').slice(0, 15)
+        return [numeros.slice(0, 3), numeros.slice(3, 7), numeros.slice(7, 11), numeros.slice(11)]
+            .filter(Boolean).join(' ')
     }
 
     // validação, provavelmente vou ter que em uns ngc a mais
@@ -124,9 +144,9 @@ export default function Signup() {
         try {
             await api.post('/api/auth/register', {
                 nome,
-                cpf,
-                carteiraDoSus,
-                cep,
+                cpf: cpf.replace(/\D/g, ''),
+                carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
+                cep: cep.replace(/\D/g, ''),
                 numero,
                 rua,
                 bairro,
@@ -136,7 +156,7 @@ export default function Signup() {
             })
 
             const loginResponse = await api.post('/api/auth/login', {
-                carteiraDoSus,
+                carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
                 senha,
             })
 
@@ -152,15 +172,8 @@ export default function Signup() {
 
     return (
         <View style={styles.background}>
+            <AppHeader voltar />
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-                <View style={styles.logoWrapper}>
-                    <Image
-                        source={require("../assets/images/LogoPontoSocorro.png")}
-                        style={styles.logoIcon}
-                        resizeMode="contain"
-                    />
-                </View>
 
                 <View style={styles.card}>
                     <Text style={styles.title}>Cadastrar-se</Text>
@@ -178,18 +191,19 @@ export default function Signup() {
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={cpf}
-                        onChangeText={setCpf}
-                        maxLength={11}
+                        onChangeText={(valor) => setCpf(formatarCPF(valor))}
+                        maxLength={14}
                         style={styles.input}
                     />
 
                     <Input
                         placeholder="Número do CNS"
                         placeholderTextColor="#7D7D7D"
-                        keyboardType="numeric"
-                        value={carteiraDoSus}
-                        onChangeText={setCarteiraDoSus}
-                        maxLength={15}
+                        keyboardType="default"
+                        inputMode="numeric"
+                        value={formatarCNS(carteiraDoSus)}
+                        onChangeText={(valor) => setCarteiraDoSus(valor.replace(/\D/g, '').slice(0, 15))}
+                        maxLength={18}
                         style={styles.input}
                     />
 
@@ -200,6 +214,7 @@ export default function Signup() {
                             keyboardType="numeric"
                             value={cep}
                             onChangeText={buscarCep}
+                            maxLength={9}
                             style={styles.input}
                         />
                         {buscandoCep && <ActivityIndicator style={styles.cepLoader} color="#2A73A0" />}
@@ -284,12 +299,6 @@ const styles = StyleSheet.create({
         borderRadius: 24,
         paddingVertical: 24,
         paddingHorizontal: 20,
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 8,
-        elevation: 5,
     },
     title: {
         fontSize: 22,
@@ -347,11 +356,6 @@ const styles = StyleSheet.create({
         borderRadius: 25,
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.2,
-        shadowRadius: 6,
-        elevation: 4,
     },
     footerLink: {
         color: '#FFFFFF',

@@ -62,6 +62,7 @@ export default function Perfil() {
     const [editando, setEditando] = useState(false)
     const [salvando, setSalvando] = useState(false)
 
+    const [nome, setNome] = useState('')
     const [cep, setCep] = useState('')
     const [rua, setRua] = useState('')
     const [numero, setNumero] = useState('')
@@ -81,6 +82,7 @@ export default function Perfil() {
         try {
             const response = await api.get('/api/usuario/perfil')
             setDados(response.data)
+            setNome(response.data.nome)
             setCep(response.data.endereco.cep)
             setRua(response.data.endereco.rua)
             setNumero(response.data.endereco.numero)
@@ -117,6 +119,7 @@ export default function Perfil() {
 
     function iniciarEdicao() {
         if (!dados) return
+        setNome(dados.nome)
         setCep(dados.endereco.cep)
         setRua(dados.endereco.rua)
         setNumero(dados.endereco.numero)
@@ -130,12 +133,18 @@ export default function Perfil() {
 
     function cancelarEdicao() {
         setEditando(false)
+        if (dados) setNome(dados.nome)
         setNovaSenha('')
         setConfirmarNovaSenha('')
         setSenhaAtual('')
     }
 
     async function salvarEdicao() {
+        if (!nome.trim()) {
+            mostrarAlerta('Erro', 'O nome não pode ficar em branco')
+            return
+        }
+
         if (!rua || !bairro || !municipio || !numero.trim()) {
             mostrarAlerta('Erro', 'Informe um endereço completo, incluindo o número')
             return
@@ -162,6 +171,7 @@ export default function Perfil() {
         setSalvando(true)
         try {
             await api.put('/api/usuario/perfil', {
+                nome: nome.trim(),
                 cep,
                 rua,
                 numero: numero.trim(),
@@ -216,7 +226,16 @@ export default function Perfil() {
 
                 <View style={styles.campo}>
                     <Text style={styles.campoLabel}>Nome</Text>
-                    <Text style={styles.campoValor}>{dados.nome}</Text>
+                    {!editando ? (
+                        <Text style={styles.campoValor}>{dados.nome}</Text>
+                    ) : (
+                        <Input
+                            placeholder="Digite seu nome"
+                            value={nome}
+                            onChangeText={setNome}
+                            style={styles.input}
+                        />
+                    )}
                 </View>
 
                 <View style={styles.campo}>

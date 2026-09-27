@@ -8,24 +8,52 @@ import { AppHeader } from '@/components/AppHeader'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function Login() {
-    const [carteiraDoSus, setCarteiraDoSus] = useState('')
+    const [identificador, setIdentificador] = useState('')
     const [senha, setSenha] = useState('')
+    const [tentouEnviar, setTentouEnviar] = useState(false)
     const { login } = useAuth()
 
-    const handleCNSChange = (text: string) => {
-        const numbers = text.replace(/\D/g, '').slice(0, 15)
-        const groups = [numbers.slice(0, 3), numbers.slice(3, 7), numbers.slice(7, 11), numbers.slice(11)]
-        setCarteiraDoSus(groups.filter(Boolean).join(' '))
+    const handleIdentificadorChange = (text: string) => {
+        const numeros = text.replace(/\D/g, '').slice(0, 15)
+
+        if (numeros.length <= 11) {
+            const formatado = numeros
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d)/, '$1.$2')
+                .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+            setIdentificador(formatado)
+        } else {
+            const grupos = [numeros.slice(0, 3), numeros.slice(3, 7), numeros.slice(7, 11), numeros.slice(11)]
+            setIdentificador(grupos.filter(Boolean).join(' '))
+        }
     }
 
+    // Erros calculados a cada render (não é estado) — só valem visualmente
+    // depois da primeira tentativa de envio, e somem sozinhos assim que a
+    // pessoa preenche o campo.
+    const erros = {
+        identificador: !identificador.trim(),
+        senha: !senha.trim(),
+    }
+
+    const temErro = Object.values(erros).some(Boolean)
+    const mostrarErros = tentouEnviar
+
+    const getEstiloInput = (campoComErro: boolean) => [
+        styles.input,
+        mostrarErros && campoComErro && styles.inputComErro,
+    ]
+
     const handleLogin = async () => {
-        if (!carteiraDoSus || !senha) {
-            Alert.alert('Erro', 'Preencha todos os campos')
+        setTentouEnviar(true)
+
+        if (temErro) {
             return
         }
+
         try {
             const response = await api.post('/api/auth/login', {
-                carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
+                identificador: identificador.replace(/\D/g, ''),
                 senha,
             })
 
@@ -47,14 +75,20 @@ export default function Login() {
                 <View style={styles.card}>
                     <Text style={styles.title}>Entrar</Text>
 
+                    {mostrarErros && temErro && (
+                        <Text style={styles.resumoErro}>
+                            Preencha os campos destacados em vermelho abaixo.
+                        </Text>
+                    )}
+
                     <Input
-                        placeholder="Número do CNS"
+                        placeholder="CPF ou número do CNS"
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
-                        value={carteiraDoSus}
-                        onChangeText={handleCNSChange}
+                        value={identificador}
+                        onChangeText={handleIdentificadorChange}
                         maxLength={18}
-                        style={styles.input}
+                        style={getEstiloInput(erros.identificador)}
                     />
 
                     <Input
@@ -63,7 +97,7 @@ export default function Login() {
                         secureTextEntry
                         value={senha}
                         onChangeText={setSenha}
-                        style={styles.input}
+                        style={getEstiloInput(erros.senha)}
                     />
 
                     <TouchableOpacity onPress={() => router.push('/signup')} activeOpacity={0.7}>
@@ -120,6 +154,14 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 20,
     },
+    resumoErro: {
+        color: '#FFD9D9',
+        fontSize: 12,
+        textAlign: 'center',
+        marginTop: -10,
+        marginBottom: 14,
+        paddingHorizontal: 8,
+    },
     input: {
         width: '100%',
         backgroundColor: '#FFFFFF',
@@ -131,6 +173,11 @@ const styles = StyleSheet.create({
         color: '#333333',
         textAlign: 'center',
         borderWidth: 0,
+    },
+    inputComErro: {
+        borderWidth: 2,
+        borderColor: '#E74C3C',
+        marginBottom: 4,
     },
     button: {
         width: '100%',

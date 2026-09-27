@@ -2,9 +2,10 @@ import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
 import { useState } from "react"
-import { Alert, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator } from "react-native"
+import { Alert, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Linking } from "react-native"
 import { AppHeader } from '@/components/AppHeader'
 import api from '@/utils/api'
+import { validarCPF, formatarCPF } from '@/utils/validarCPF'
 import { useAuth } from '@/contexts/AuthContext'
 
 const mostrarAlerta = (titulo: string, mensagem: string) => {
@@ -27,6 +28,9 @@ export default function Signup() {
     const [senha, setSenha] = useState('')
     const [confirmarSenha, setConfirmarSenha] = useState('')
     const [buscandoCep, setBuscandoCep] = useState(false)
+    const [cnsFocado, setCnsFocado] = useState(false)
+    const [senhaFocada, setSenhaFocada] = useState(false)
+    const [tentouEnviar, setTentouEnviar] = useState(false)
     const { login } = useAuth()
 
     const buscarCep = async (valor: string) => {
@@ -52,13 +56,6 @@ export default function Signup() {
         }
     }
 
-    const formatarCPF = (valor: string) => {
-        const numeros = valor.replace(/\D/g, '').slice(0, 11)
-        return numeros.replace(/(\d{3})(\d)/, '$1.$2')
-            .replace(/(\d{3})(\d)/, '$1.$2')
-            .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
-    }
-
     const formatarCEP = (valor: string) => {
         const numeros = valor.replace(/\D/g, '').slice(0, 8)
         return numeros.replace(/(\d{5})(\d)/, '$1-$2')
@@ -70,74 +67,47 @@ export default function Signup() {
             .filter(Boolean).join(' ')
     }
 
-    // validação, provavelmente vou ter que em uns ngc a mais
-
-    const validarCpf = (valor: string) => {
-        const cpfLimpo = valor.replace(/\D/g, '')
-        return cpfLimpo.length === 11
-    }
-
     const validarCns = (valor: string) => {
         const cnsLimpo = valor.replace(/\D/g, '')
         return cnsLimpo.length === 15
     }
 
-    const validarSenha = (valor: string) => {
-        const temMaiuscula = /[A-Z]/.test(valor)
-        const temCaractereEspecial = /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(valor)
-        const tamanhoValido = valor.length >= 8
-
-        if (!tamanhoValido) return 'A senha deve ter no mínimo 8 caracteres'
-        if (!temMaiuscula) return 'A senha deve conter ao menos uma letra maiúscula'
-        if (!temCaractereEspecial) return 'A senha deve conter ao menos um caractere especial'
-        return null
+    // Critérios de senha avaliados a cada render, usados tanto na validação
+    // quanto no checklist visual (fica verde conforme cada um é atendido).
+    const criteriosSenha = {
+        tamanho: senha.length >= 8,
+        maiuscula: /[A-Z]/.test(senha),
+        especial: /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(senha),
     }
 
-    const getCamposFaltando = () => {
-        const campos: { valor: string; label: string }[] = [
-            { valor: nome, label: 'Nome' },
-            { valor: cpf, label: 'CPF' },
-            { valor: carteiraDoSus, label: 'Número do CNS' },
-            { valor: cep, label: 'CEP' },
-            { valor: rua, label: 'Rua' },
-            { valor: bairro, label: 'Bairro' },
-            { valor: municipio, label: 'Município' },
-            { valor: numero, label: 'Número da residência' },
-            { valor: senha, label: 'Senha' },
-            { valor: confirmarSenha, label: 'Confirmação de senha' },
-        ]
+    const senhaValida = criteriosSenha.tamanho && criteriosSenha.maiuscula && criteriosSenha.especial
 
-        return campos.filter(campo => !campo.valor.trim()).map(campo => campo.label)
+    // Erros calculados a cada render (não é estado) — só passam a valer
+    // visualmente depois da primeira tentativa de envio (tentouEnviar).
+    // Assim, a borda vermelha de um campo some sozinha assim que a pessoa
+    // corrige o valor, sem precisar clicar em "Cadastrar" de novo.
+    const erros = {
+        nome: !nome.trim(),
+        cpf: !validarCPF(cpf),
+        cns: !validarCns(carteiraDoSus),
+        cep: !cep.trim() || !rua,
+        numero: !numero.trim(),
+        senha: !senhaValida,
+        confirmarSenha: !confirmarSenha.trim() || senha !== confirmarSenha,
     }
+
+    const temErro = Object.values(erros).some(Boolean)
+    const mostrarErros = tentouEnviar
+
+    const getEstiloInput = (campoComErro: boolean) => [
+        styles.input,
+        mostrarErros && campoComErro && styles.inputComErro,
+    ]
 
     const handleCadastro = async () => {
-        const camposFaltando = getCamposFaltando()
-        if (camposFaltando.length > 0) {
-            mostrarAlerta(
-                'Campos obrigatórios',
-                `Faltando preencher:\n- ${camposFaltando.join('\n- ')}`
-            )
-            return
-        }
+        setTentouEnviar(true)
 
-        if (!validarCpf(cpf)) {
-            mostrarAlerta('Erro', 'O CPF deve conter 11 dígitos')
-            return
-        }
-
-        if (!validarCns(carteiraDoSus)) {
-            mostrarAlerta('Erro', 'O número do CNS deve conter 15 dígitos')
-            return
-        }
-
-        const erroSenha = validarSenha(senha)
-        if (erroSenha) {
-            mostrarAlerta('Erro', erroSenha)
-            return
-        }
-
-        if (senha !== confirmarSenha) {
-            mostrarAlerta('Erro', 'As senhas não coincidem')
+        if (temErro) {
             return
         }
 
@@ -178,12 +148,18 @@ export default function Signup() {
                 <View style={styles.card}>
                     <Text style={styles.title}>Cadastrar-se</Text>
 
+                    {mostrarErros && temErro && (
+                        <Text style={styles.resumoErro}>
+                            Verifique os campos destacados em vermelho abaixo.
+                        </Text>
+                    )}
+
                     <Input
                         placeholder="Digite seu nome"
                         placeholderTextColor="#7D7D7D"
                         value={nome}
                         onChangeText={setNome}
-                        style={styles.input}
+                        style={getEstiloInput(erros.nome)}
                     />
 
                     <Input
@@ -193,7 +169,7 @@ export default function Signup() {
                         value={cpf}
                         onChangeText={(valor) => setCpf(formatarCPF(valor))}
                         maxLength={14}
-                        style={styles.input}
+                        style={getEstiloInput(erros.cpf)}
                     />
 
                     <Input
@@ -203,9 +179,24 @@ export default function Signup() {
                         inputMode="numeric"
                         value={formatarCNS(carteiraDoSus)}
                         onChangeText={(valor) => setCarteiraDoSus(valor.replace(/\D/g, '').slice(0, 15))}
+                        onFocus={() => setCnsFocado(true)}
+                        onBlur={() => setCnsFocado(false)}
                         maxLength={18}
-                        style={styles.input}
+                        style={getEstiloInput(erros.cns)}
                     />
+
+                    {cnsFocado && (
+                        <View style={styles.dicaWrapper}>
+                            <Text style={styles.dicaTexto}>
+                                Não sabe seu CNS? O jeito mais prático é consultar no site gov.br
+                                (Meu Cadastro no SUS) usando seu login gov.br. Também dá pra ver
+                                no app "Meu SUS Digital" ou no seu cartão físico do SUS.
+                            </Text>
+                            <TouchableOpacity onPress={() => Linking.openURL('https://www.gov.br/pt-br/servicos/emitir-cartao-nacional-de-saude')} activeOpacity={0.7}>
+                                <Text style={styles.dicaLink}>Abrir gov.br</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
 
                     <View style={styles.cepWrapper}>
                         <Input
@@ -215,7 +206,7 @@ export default function Signup() {
                             value={cep}
                             onChangeText={buscarCep}
                             maxLength={9}
-                            style={styles.input}
+                            style={getEstiloInput(erros.cep)}
                         />
                         {buscandoCep && <ActivityIndicator style={styles.cepLoader} color="#2A73A0" />}
                     </View>
@@ -234,7 +225,7 @@ export default function Signup() {
                         keyboardType="numeric"
                         value={numero}
                         onChangeText={setNumero}
-                        style={styles.input}
+                        style={getEstiloInput(erros.numero)}
                     />
 
                     <Input
@@ -243,12 +234,24 @@ export default function Signup() {
                         secureTextEntry
                         value={senha}
                         onChangeText={setSenha}
-                        style={styles.input}
+                        onFocus={() => setSenhaFocada(true)}
+                        onBlur={() => setSenhaFocada(false)}
+                        style={getEstiloInput(erros.senha)}
                     />
 
-                    <Text style={styles.senhaHint}>
-                        Mínimo 8 caracteres, com 1 letra maiúscula e 1 caractere especial
-                    </Text>
+                    {senhaFocada && (
+                        <View style={styles.criteriosWrapper}>
+                            <Text style={[styles.criterioItem, criteriosSenha.tamanho && styles.criterioAtendido]}>
+                                {criteriosSenha.tamanho ? '✓' : '○'} Mínimo 8 caracteres
+                            </Text>
+                            <Text style={[styles.criterioItem, criteriosSenha.maiuscula && styles.criterioAtendido]}>
+                                {criteriosSenha.maiuscula ? '✓' : '○'} 1 letra maiúscula
+                            </Text>
+                            <Text style={[styles.criterioItem, criteriosSenha.especial && styles.criterioAtendido]}>
+                                {criteriosSenha.especial ? '✓' : '○'} 1 caractere especial
+                            </Text>
+                        </View>
+                    )}
 
                     <Input
                         placeholder="Confirme sua senha"
@@ -256,8 +259,12 @@ export default function Signup() {
                         secureTextEntry
                         value={confirmarSenha}
                         onChangeText={setConfirmarSenha}
-                        style={styles.input}
+                        style={getEstiloInput(erros.confirmarSenha)}
                     />
+
+                    {mostrarErros && erros.confirmarSenha && confirmarSenha !== '' && senha !== confirmarSenha && (
+                        <Text style={styles.mensagemCampo}>As senhas não coincidem</Text>
+                    )}
 
                     <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
                         <Text style={styles.footerLink}>Já tem conta? Entre aqui</Text>
@@ -307,6 +314,14 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 20,
     },
+    resumoErro: {
+        color: '#FFD9D9',
+        fontSize: 12,
+        textAlign: 'center',
+        marginTop: -10,
+        marginBottom: 14,
+        paddingHorizontal: 8,
+    },
     input: {
         width: '100%',
         backgroundColor: '#FFFFFF',
@@ -318,6 +333,18 @@ const styles = StyleSheet.create({
         color: '#333333',
         textAlign: 'center',
         borderWidth: 0,
+    },
+    inputComErro: {
+        borderWidth: 2,
+        borderColor: '#E74C3C',
+        marginBottom: 4,
+    },
+    mensagemCampo: {
+        color: '#FFD9D9',
+        fontSize: 11,
+        marginBottom: 10,
+        marginTop: -2,
+        paddingHorizontal: 8,
     },
     cepWrapper: {
         width: '100%',
@@ -339,13 +366,39 @@ const styles = StyleSheet.create({
         fontSize: 12,
         textAlign: 'center',
     },
-    senhaHint: {
+    dicaWrapper: {
+        backgroundColor: 'rgba(255, 255, 255, 0.12)',
+        borderRadius: 12,
+        padding: 10,
+        marginTop: -6,
+        marginBottom: 14,
+    },
+    dicaTexto: {
         color: '#E0F2FE',
-        fontSize: 11,
-        textAlign: 'center',
-        marginTop: -8,
+        fontSize: 12,
+        lineHeight: 17,
+        textAlign: 'left',
+    },
+    dicaLink: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '700',
+        textDecorationLine: 'underline',
+        marginTop: 6,
+    },
+    criteriosWrapper: {
+        marginTop: -6,
         marginBottom: 12,
         paddingHorizontal: 8,
+    },
+    criterioItem: {
+        color: '#E0F2FE',
+        fontSize: 12,
+        marginBottom: 2,
+    },
+    criterioAtendido: {
+        color: '#7CFFB2',
+        fontWeight: '600',
     },
     button: {
         width: '100%',

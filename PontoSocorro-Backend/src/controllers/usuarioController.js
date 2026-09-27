@@ -41,7 +41,7 @@ async function buscarPerfil(req, res, next) {
 async function atualizarPerfil(req, res, next) {
     try {
         const carteiraSus = req.usuario.carteiraDoSus
-        const { cep, rua, numero, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
+        const { nome, cep, rua, numero, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
 
         const [usuarios] = await pool.query(
             `SELECT u.idEndereco, u.Senha, e.CEP, e.Rua, e.Numero, e.Bairro, e.Municipio
@@ -55,6 +55,17 @@ async function atualizarPerfil(req, res, next) {
         }
 
         const { idEndereco, Senha: senhaHashAtual } = usuarios[0]
+
+        if (nome !== undefined) {
+            const nomeLimpo = nome.trim()
+            if (!nomeLimpo) {
+                return res.status(400).json({ error: 'O nome não pode ficar em branco' })
+            }
+            await pool.query(
+                'UPDATE Usuario SET Nome = ? WHERE Carteira_do_SUS = ?',
+                [nomeLimpo, carteiraSus]
+            )
+        }
 
         if (cep && rua && bairro && municipio && numero) {
             const anterior = usuarios[0]

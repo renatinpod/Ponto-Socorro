@@ -32,6 +32,7 @@
     "@types/react": "~19.1.10",
     "typescript": "^5.4.5"
   }
+}
   {
   "name": "ponto-socorro-app",
   "version": "1.0.0",
@@ -68,5 +69,4 @@
     "@types/react": "~19.1.10",
     "typescript": "^5.4.5"
   }
-}
 }

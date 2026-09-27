@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
+import { AppHeader } from '@/components/AppHeader'
 
 type Pergunta = {
     id: string
@@ -61,11 +62,11 @@ export default function Avaliacao() {
             setEnviando(false)
         }
 
-        if (resultadoCor === 'vermelho' || resultadoCor === 'laranja') {
-            router.replace('/emergencia')
-        } else {
-            router.replace('/ubs')
-        }
+        router.replace({
+            pathname: resultadoCor === 'vermelho' || resultadoCor === 'laranja'
+                ? '/emergencia' : '/recomendacoes',
+            params: { resultadoCor, sintoma: conteudo?.titulo || '' },
+        })
     }
 
     const responder = (resposta: 'sim' | 'nao') => {
@@ -118,20 +119,16 @@ export default function Avaliacao() {
 
     return (
         <View style={styles.background}>
+            <AppHeader />
             <ScrollView contentContainerStyle={styles.scrollContent}>
                 <TouchableOpacity onPress={handleVoltar} style={styles.backButton}>
                     <Text style={styles.backButtonText}>← Avaliação de sintomas</Text>
                 </TouchableOpacity>
 
-                <View style={styles.logoWrapper}>
-                    <Image
-                        source={require("../assets/images/LogoPontoSocorro.png")}
-                        style={styles.logoIcon}
-                        resizeMode="contain"
-                    />
-                </View>
 
                 <Text style={styles.subtitle}>{conteudo.titulo}</Text>
+
+                <Text style={styles.perguntaTexto}>Você apresenta algum dos seguintes sintomas?</Text>
 
                 <View style={styles.criteriosBox}>
                     {perguntaAtual.criterios.map((criterio, index) => (
@@ -148,7 +145,7 @@ export default function Avaliacao() {
                     onPress={() => responder('sim')}
                     disabled={enviando}
                 >
-                    <Text style={styles.buttonText}>Sim</Text>
+                    <Text style={styles.buttonText}>SIM</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -156,7 +153,7 @@ export default function Avaliacao() {
                     onPress={() => responder('nao')}
                     disabled={enviando}
                 >
-                    <Text style={styles.buttonText}>Não</Text>
+                    <Text style={styles.buttonText}>NÃO</Text>
                 </TouchableOpacity>
             </ScrollView>
         </View>
@@ -165,11 +162,12 @@ export default function Avaliacao() {
 
 const styles = StyleSheet.create({
     background: { flex: 1, backgroundColor: '#FFFFFF' },
-    scrollContent: { paddingHorizontal: 24, paddingTop: 40, paddingBottom: 40 },
+    scrollContent: { paddingHorizontal: 24, paddingTop: 18, paddingBottom: 40 },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     backButton: { marginBottom: 24 },
     backButtonText: { fontSize: 18, fontWeight: '600', color: '#1B1B1B' },
     subtitle: { fontSize: 20, fontWeight: '700', marginBottom: 20, color: '#1B1B1B' },
+    perguntaTexto: { fontSize: 17, fontWeight: '600', marginBottom: 16, color: '#1B1B1B' },
     criteriosBox: { marginBottom: 20 },
     criterioText: { fontSize: 16, color: '#333333', marginBottom: 8, lineHeight: 22 },
     aviso: { fontSize: 13, color: '#4FA6D8', marginBottom: 32 },

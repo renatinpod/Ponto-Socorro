@@ -2,14 +2,21 @@ import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
 import { useState } from "react"
-import { Alert, Image, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native"
+import { Alert, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "react-native"
 import api from '@/utils/api'
+import { AppHeader } from '@/components/AppHeader'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function Login() {
     const [carteiraDoSus, setCarteiraDoSus] = useState('')
     const [senha, setSenha] = useState('')
     const { login } = useAuth()
+
+    const handleCNSChange = (text: string) => {
+        const numbers = text.replace(/\D/g, '').slice(0, 15)
+        const groups = [numbers.slice(0, 3), numbers.slice(3, 7), numbers.slice(7, 11), numbers.slice(11)]
+        setCarteiraDoSus(groups.filter(Boolean).join(' '))
+    }
 
     const handleLogin = async () => {
         if (!carteiraDoSus || !senha) {
@@ -18,7 +25,7 @@ export default function Login() {
         }
         try {
             const response = await api.post('/api/auth/login', {
-                carteiraDoSus,
+                carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
                 senha,
             })
 
@@ -34,15 +41,8 @@ export default function Login() {
 
     return (
         <View style={styles.background}>
+            <AppHeader voltar />
             <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-
-                <View style={styles.logoWrapper}>
-                    <Image
-                        source={require("../assets/images/LogoPontoSocorro.png")}
-                        style={styles.logoIcon}
-                        resizeMode="contain"
-                    />
-                </View>
 
                 <View style={styles.card}>
                     <Text style={styles.title}>Entrar</Text>
@@ -52,7 +52,8 @@ export default function Login() {
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={carteiraDoSus}
-                        onChangeText={setCarteiraDoSus}
+                        onChangeText={handleCNSChange}
+                        maxLength={18}
                         style={styles.input}
                     />
 

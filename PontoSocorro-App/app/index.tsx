@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import api from '@/utils/api'
-import { useAuth } from '@/contexts/AuthContext'
+import { AppHeader } from '@/components/AppHeader'
+import { NavigationBar } from '@/components/NavigationBar'
 //vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
 //vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
 //depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
 //falta a parte de geolocalização e de perfil, alem de arrumar algumas paginas para se o usuario esta ou nao cadastrado
 //o banco de dados esta ABSURDAMENTE grande e tem q cadastrar as UBSs por fora no phpMyAdmin pelo ngc de importar la ->É SÓ IMPORTAR<-
-//o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
+ //o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
 type Protocolo = {
     id: string
     titulo: string
@@ -20,7 +21,6 @@ const normalizar = (s: string) =>
 const IGNORAR = new Set(['de', 'da', 'do', 'das', 'dos', 'na', 'no', 'nas', 'nos', 'em', 'e', 'o', 'a', 'com', 'meu', 'minha', 'um', 'uma', 'que', 'para', 'pra'])
 
 export default function Index() {
-    const { usuario, carregando } = useAuth()
     const [busca, setBusca] = useState('')
     const [protocolos, setProtocolos] = useState<Protocolo[]>([])
     const [filtrados, setFiltrados] = useState<Protocolo[]>([])
@@ -80,20 +80,13 @@ export default function Index() {
     }
 
     const handleEmergencia = () => {
-        router.push('/emergencia')
+        router.push({ pathname: '/emergencia', params: { resultadoCor: 'vermelho' } })
     }
 
     return (
         <View style={styles.background}>
+            <AppHeader />
             <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-
-                <View style={styles.logoWrapper}>
-                    <Image
-                        source={require("../assets/images/LogoPontoSocorro.png")}
-                        style={styles.logoIcon}
-                        resizeMode="contain"
-                    />
-                </View>
 
                 <Text style={styles.title}>Como você está se sentindo?</Text>
                 <Text style={styles.subtitle}>
@@ -138,27 +131,7 @@ export default function Index() {
                 </TouchableOpacity>
             </ScrollView>
 
-            {!carregando && (
-                usuario ? (
-                    <View style={styles.tabBar}>
-                        <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/')}>
-                            <Ionicons name="home" size={22} color="#1B1B1B" />
-                            <Text style={styles.tabLabel}>Início</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity style={styles.tabItem} onPress={() => router.push('/perfil')}>
-                            <Ionicons name="person-outline" size={22} color="#1B1B1B" />
-                            <Text style={styles.tabLabel}>Perfil</Text>
-                        </TouchableOpacity>
-                    </View>
-                ) : (
-                    <View style={styles.cadastroBar}>
-                        <TouchableOpacity style={styles.cadastroButton} onPress={() => router.push('/signup')}>
-                            <Text style={styles.cadastroButtonText}>Cadastrar-se</Text>
-                        </TouchableOpacity>
-                    </View>
-                )
-            )}
+            <NavigationBar pagina="inicio" />
         </View>
     )
 }

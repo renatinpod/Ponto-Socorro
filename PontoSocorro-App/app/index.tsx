@@ -5,12 +5,7 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 
 import api from '@/utils/api'
 import { AppHeader } from '@/components/AppHeader'
 import { NavigationBar } from '@/components/NavigationBar'
-//vcs vao dar npx expo start na pasta PontoSocorro-App e npm run dev na pasta PontoSocorro-Backend
-//vcs tbm precisam mudar o ip no arquivo src/utils/api.ts para o ip da maquina de vcs, que pode ser visto com o comando ipconfig no terminal
-//depois eu vou ver essa questao do css para ver se vai usar ele ou tailwind e passar o pente fino no codigo, mas por enquanto o app ja ta funcional e vcs podem testar a parte de cadastro, login e avaliacao de sintomas
-//falta a parte de geolocalização e de perfil, alem de arrumar algumas paginas para se o usuario esta ou nao cadastrado
-//o banco de dados esta ABSURDAMENTE grande e tem q cadastrar as UBSs por fora no phpMyAdmin pelo ngc de importar la ->É SÓ IMPORTAR<-
- //o banco ta nos arquivos .sql, testem na maquina de vcs e me falem se ta funcionando, pq eu testei aqui e ta funcionando, mas nao sei se vai funcionar na maquina de vcs
+
 type Protocolo = {
     id: string
     titulo: string
@@ -185,6 +180,7 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 14,
         color: '#333333',
+        borderWidth: 0,
     },
     dropdown: {
         backgroundColor: '#FFFFFF',

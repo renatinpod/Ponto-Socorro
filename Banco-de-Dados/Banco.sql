@@ -48,7 +48,7 @@ CREATE TABLE equipamentos (
     nome_equipmento VARCHAR(100) NOT NULL UNIQUE
 );
 
-CREATE TABLE usuario_estabelecimento ( -- yasmin voce vai usar essa tabela principalmente para a parte de geolocalizacao, que ainda nao foi implementada
+CREATE TABLE usuario_estabelecimento ( 
     id INT AUTO_INCREMENT PRIMARY KEY,
     Usuario_Carteira_do_SUS VARCHAR(15) NOT NULL,
     Estabelecimento_de_saude_CNES CHAR(7) NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE protocolos_triagem (
 
 CREATE TABLE avaliacoes (
     idAvaliacao INT AUTO_INCREMENT PRIMARY KEY,
-    Usuario_Carteira_do_SUS VARCHAR(15) NOT NULL, --quase crtz q nao pode ser not null
+    Usuario_Carteira_do_SUS VARCHAR(15) NULL,
     protocolo_id VARCHAR(50) NOT NULL,
     resultado_cor ENUM('vermelho', 'laranja', 'amarelo', 'verde', 'azul') NOT NULL,
     data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,

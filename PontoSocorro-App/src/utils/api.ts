@@ -7,7 +7,9 @@ const api = axios.create({
 })
 
 api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem('@pontosocorro:token')
+  const rotaDoMunicipio = config.url?.startsWith('/api/municipio')
+  const chave = rotaDoMunicipio ? '@pontosocorro:municipio-token' : '@pontosocorro:token'
+  const token = await AsyncStorage.getItem(chave)
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }

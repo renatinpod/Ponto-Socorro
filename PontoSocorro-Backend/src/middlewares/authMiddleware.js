@@ -11,6 +11,9 @@ function autenticar(req, res, next) {
 
     try {
         const payload = jwt.verify(token, process.env.JWT_SECRET)
+        if (payload.papel === 'municipio') {
+            return res.status(403).json({ error: 'Rota exclusiva de pacientes' })
+        }
         req.usuario = payload
         next()
     } catch (error) {

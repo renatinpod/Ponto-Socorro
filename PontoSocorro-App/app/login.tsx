@@ -28,9 +28,6 @@ export default function Login() {
         }
     }
 
-    // Erros calculados a cada render (não é estado) — só valem visualmente
-    // depois da primeira tentativa de envio, e somem sozinhos assim que a
-    // pessoa preenche o campo.
     const erros = {
         identificador: !identificador.trim(),
         senha: !senha.trim(),
@@ -102,6 +99,10 @@ export default function Login() {
 
                     <TouchableOpacity onPress={() => router.push('/signup')} activeOpacity={0.7}>
                         <Text style={styles.footerLink}>Não tem conta? Cadastre-se</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity style={styles.botaoMunicipio} onPress={() => router.push('/municipio/login')} activeOpacity={0.7}>
+                        <Text style={styles.botaoMunicipioTexto}>Sou município</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -199,5 +200,18 @@ const styles = StyleSheet.create({
         fontSize: 14,
         marginTop: 10,
         textAlign: 'center',
+    },
+    botaoMunicipio: {
+        marginTop: 14,
+        paddingVertical: 8,
+        paddingHorizontal: 22,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: '#FFFFFF',
+    },
+    botaoMunicipioTexto: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: '500',
     },
 })

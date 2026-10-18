@@ -24,6 +24,15 @@ CREATE TABLE Usuario (
 	ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+CREATE TABLE Municipio (
+    idMunicipio INT AUTO_INCREMENT PRIMARY KEY,
+    Codigo_IBGE CHAR(7) NOT NULL UNIQUE,
+    Nome VARCHAR(60) NOT NULL,
+    UF CHAR(2) NOT NULL,
+    CEP_Principal CHAR(8) NOT NULL,
+    Senha VARCHAR(255) NOT NULL
+);
+
 CREATE TABLE Estabelecimento_de_saude (
     CNES CHAR(7) PRIMARY KEY,
     Tipo VARCHAR(30) NOT NULL,
@@ -33,6 +42,10 @@ CREATE TABLE Estabelecimento_de_saude (
 	Latitude DECIMAL(10,7) NULL,
     Longitude DECIMAL(10,7) NULL,
     idEndereco INT NOT NULL UNIQUE,
+    idMunicipio INT NULL,
+    CONSTRAINT fk_estabelecimento_municipio
+        FOREIGN KEY (idMunicipio) REFERENCES Municipio(idMunicipio)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_estabelecimento_endereco
 	FOREIGN KEY (idEndereco) REFERENCES Endereco(idEndereco)
 	ON DELETE CASCADE ON UPDATE CASCADE

@@ -5,6 +5,7 @@ DB_NAME=pontosocorro_banco
 DB_USER=seu_usuario
 DB_PASSWORD=substitua_no_servidor
 JWT_SECRET=substitua_por_um_segredo_longo_no_servidor
+MUNICIPIO_SENHA_INICIAL=
 GEOAPIFY_KEY=coloque_a_chave_somente_no_servidor
 # Se houver serviço de rotas próprio/contratado, configure a URL opcional:
 # OSRM_URL=http://seu_servidor_de_rotas:5000

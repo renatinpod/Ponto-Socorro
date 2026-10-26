@@ -1,16 +1,26 @@
-import { Button } from "@/components/Button"
-import { Input } from "@/components/Input"
-import { AppHeader } from '@/components/AppHeader'
 import api from '@/utils/api'
 import { mostrarAlerta } from '@/utils/alerta'
 import { corrigirTexto } from '@/utils/texto'
 import { useMunicipio } from '@/contexts/MunicipioContext'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ReactNode, useEffect, useState } from 'react'
+import {
+    ActivityIndicator,
+    Image,
+    Linking,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    useWindowDimensions,
+    View,
+} from 'react-native'
 
 type ItemCatalogo = { id: number; nome: string }
 type TipoUnidade = 'Unidade Básica de Saúde' | 'Hospital'
+type Variante = 'primario' | 'contorno' | 'discreto'
+type Tamanho = 'normal' | 'cheio' | 'pequeno'
 
 const TIPOS: TipoUnidade[] = ['Unidade Básica de Saúde', 'Hospital']
 
@@ -37,32 +47,110 @@ function lerCoordenadas(texto: string): { latitude: number | null; longitude: nu
     return { latitude, longitude }
 }
 
-function Checklist({ titulo, itens, selecionados, onAlternar }: {
-    titulo: string
-    itens: ItemCatalogo[]
-    selecionados: Set<number>
-    onAlternar: (id: number) => void
+function Botao({ rotulo, onPress, variante = 'contorno', desabilitado = false }: {
+    rotulo: string
+    onPress: () => void
+    variante?: Variante
+    desabilitado?: boolean
+}) {
+    const estilo = estilosBotao[variante]
+    return (
+        <Pressable
+            onPress={onPress}
+            disabled={desabilitado}
+            accessibilityRole="button"
+            style={(estado: any) => [
+                styles.botao,
+                estilo.base,
+                estado.hovered && !desabilitado && estilo.hover,
+                estado.pressed && styles.botaoPressionado,
+                desabilitado && styles.botaoDesabilitado,
+            ]}
+        >
+            <Text style={[styles.botaoTexto, estilo.texto]}>{rotulo}</Text>
+        </Pressable>
+    )
+}
+
+function Secao({ titulo, descricao, children }: { titulo: string; descricao?: string; children: ReactNode }) {
+    return (
+        <View style={styles.secao}>
+            <Text style={styles.secaoTitulo}>{titulo}</Text>
+            {descricao ? <Text style={styles.secaoDescricao}>{descricao}</Text> : null}
+            <View style={styles.secaoCorpo}>{children}</View>
+        </View>
+    )
+}
+
+function Campo({ rotulo, tamanho = 'normal', erro = false, mensagem, dica, children }: {
+    rotulo: string
+    tamanho?: Tamanho
+    erro?: boolean
+    mensagem?: string
+    dica?: string
+    children: ReactNode
 }) {
     return (
-        <View style={styles.checklist}>
-            <Text style={styles.checklistTitulo}>{titulo}</Text>
-            {itens.map((item) => {
-                const marcado = selecionados.has(item.id)
-                return (
-                    <TouchableOpacity
-                        key={item.id}
-                        style={[styles.checklistItem, marcado && styles.checklistItemMarcado]}
-                        onPress={() => onAlternar(item.id)}
-                        activeOpacity={0.7}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: marcado }}
-                    >
-                        <Text style={[styles.checklistTexto, marcado && styles.checklistTextoMarcado]}>
-                            {marcado ? '✓' : '○'} {item.nome}
-                        </Text>
-                    </TouchableOpacity>
-                )
-            })}
+        <View style={[
+            styles.campo,
+            tamanho === 'cheio' && styles.campoCheio,
+            tamanho === 'pequeno' && styles.campoPequeno,
+        ]}>
+            <Text style={styles.rotulo}>{rotulo}</Text>
+            {children}
+            {erro && mensagem ? <Text style={styles.mensagemErro}>{mensagem}</Text> : null}
+            {!erro && dica ? <Text style={styles.dica}>{dica}</Text> : null}
+        </View>
+    )
+}
+
+function Checklist({ itens, selecionados, colunas, onAlternar, onTodos, onLimpar }: {
+    itens: ItemCatalogo[]
+    selecionados: Set<number>
+    colunas: number
+    onAlternar: (id: number) => void
+    onTodos: () => void
+    onLimpar: () => void
+}) {
+    return (
+        <View style={styles.checklistRaiz}>
+            <View style={styles.checklistBarra}>
+                <Text style={styles.checklistContador}>
+                    {selecionados.size} de {itens.length} selecionados
+                </Text>
+                <View style={styles.checklistAcoes}>
+                    <Pressable onPress={onTodos} accessibilityRole="button">
+                        <Text style={styles.link}>Marcar todos</Text>
+                    </Pressable>
+                    <Pressable onPress={onLimpar} accessibilityRole="button">
+                        <Text style={styles.link}>Limpar</Text>
+                    </Pressable>
+                </View>
+            </View>
+            <View style={styles.checklistGrade}>
+                {itens.map((item) => {
+                    const marcado = selecionados.has(item.id)
+                    return (
+                        <Pressable
+                            key={item.id}
+                            onPress={() => onAlternar(item.id)}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: marcado }}
+                            style={(estado: any) => [
+                                styles.opcao,
+                                { width: colunas === 2 ? '48.8%' : '100%' },
+                                marcado && styles.opcaoMarcada,
+                                !marcado && estado.hovered && styles.opcaoHover,
+                            ]}
+                        >
+                            <View style={[styles.caixa, marcado && styles.caixaMarcada]}>
+                                {marcado ? <Text style={styles.caixaCheck}>✓</Text> : null}
+                            </View>
+                            <Text style={[styles.opcaoTexto, marcado && styles.opcaoTextoMarcada]}>{item.nome}</Text>
+                        </Pressable>
+                    )
+                })}
+            </View>
         </View>
     )
 }
@@ -70,7 +158,9 @@ function Checklist({ titulo, itens, selecionados, onAlternar }: {
 export default function UnidadeMunicipio() {
     const { cnes: cnesParam } = useLocalSearchParams<{ cnes?: string }>()
     const editando = !!cnesParam
-    const { token, carregando: carregandoSessao, logoutMunicipio } = useMunicipio()
+    const { municipio, token, carregando: carregandoSessao, logoutMunicipio } = useMunicipio()
+    const { width } = useWindowDimensions()
+    const larga = width >= 900
 
     const [tipo, setTipo] = useState<TipoUnidade>('Unidade Básica de Saúde')
     const [cnes, setCnes] = useState('')
@@ -118,8 +208,8 @@ export default function UnidadeMunicipio() {
                 if (!ativo) return
 
                 setCatalogo({
-                    servicos: respostaCatalogo.data.servicos.map((i) => ({ ...i, nome: corrigirTexto(i.nome) })),
-                    equipamentos: respostaCatalogo.data.equipamentos.map((i) => ({ ...i, nome: corrigirTexto(i.nome) })),
+                    servicos: respostaCatalogo.data.servicos.map((i: ItemCatalogo) => ({ ...i, nome: corrigirTexto(i.nome) })),
+                    equipamentos: respostaCatalogo.data.equipamentos.map((i: ItemCatalogo) => ({ ...i, nome: corrigirTexto(i.nome) })),
                 })
 
                 if (cnesParam) {
@@ -186,6 +276,13 @@ export default function UnidadeMunicipio() {
         atualizar(novo)
     }
 
+    function abrirNoGoogleMaps() {
+        const cidade = municipio ? `${municipio.nome} ${municipio.uf}` : ''
+        const partes = [rua.trim(), numero.trim().toUpperCase() === 'S/N' ? '' : numero.trim(), bairro.trim(), cidade]
+        const consulta = partes.filter(Boolean).join(', ')
+        Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`)
+    }
+
     const coordenadasLidas = lerCoordenadas(coordenadas)
 
     const erros = {
@@ -201,9 +298,9 @@ export default function UnidadeMunicipio() {
     const temErro = Object.values(erros).some(Boolean)
     const mostrarErros = tentouEnviar
 
-    const getEstiloInput = (campoComErro: boolean) => [
+    const estiloInput = (campoComErro: boolean) => [
         styles.input,
-        mostrarErros && campoComErro && styles.inputComErro,
+        mostrarErros && campoComErro && styles.inputErro,
     ]
 
     async function salvar() {
@@ -253,6 +350,8 @@ export default function UnidadeMunicipio() {
         }
     }
 
+    const voltarAoPainel = () => router.replace('/municipio')
+
     if (carregandoSessao || carregando) {
         return (
             <View style={styles.centro}>
@@ -265,311 +364,443 @@ export default function UnidadeMunicipio() {
         return (
             <View style={styles.centro}>
                 <Text style={styles.textoErro}>{erroCarga}</Text>
+                <Botao rotulo="Voltar ao painel" variante="contorno" onPress={voltarAoPainel} />
             </View>
         )
     }
 
     return (
-        <View style={styles.background}>
-            <AppHeader voltar />
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.pagina}>
+            <View style={styles.topo}>
+                <View style={styles.topoInterno}>
+                    <Image
+                        source={require('../../assets/images/LogoPontoSocorro.png')}
+                        style={styles.logo}
+                        resizeMode="contain"
+                        accessibilityLabel="Ponto Socorro"
+                    />
+                    <View style={styles.topoDireita}>
+                        {municipio && larga && (
+                            <Text style={styles.topoMunicipio}>{municipio.nome} - {municipio.uf}</Text>
+                        )}
+                        <Botao rotulo="← Voltar ao painel" variante="discreto" onPress={voltarAoPainel} />
+                    </View>
+                </View>
+            </View>
 
-                <View style={styles.card}>
-                    <Text style={styles.title}>{editando ? 'Editar unidade' : 'Nova unidade'}</Text>
+            <ScrollView contentContainerStyle={styles.scroll}>
+                <View style={styles.conteudo}>
+
+                    <View style={styles.cabecalho}>
+                        <Text style={styles.titulo}>{editando ? 'Editar unidade' : 'Nova unidade'}</Text>
+                        <Text style={styles.subtitulo}>
+                            {editando
+                                ? 'Altere os dados, os serviços ou os equipamentos e salve no final da página.'
+                                : 'Preencha os dados da unidade de saúde e salve no final da página.'}
+                        </Text>
+                    </View>
 
                     {mostrarErros && temErro && (
-                        <Text style={styles.resumoErro}>
-                            Verifique os campos destacados em vermelho abaixo.
-                        </Text>
+                        <View style={styles.caixaErro}>
+                            <Text style={styles.caixaErroTexto}>
+                                Verifique os campos destacados em vermelho antes de salvar.
+                            </Text>
+                        </View>
                     )}
 
-                    <View style={styles.tipos}>
-                        {TIPOS.map((opcao) => (
-                            <TouchableOpacity
-                                key={opcao}
-                                style={[styles.tipoOpcao, tipo === opcao && styles.tipoOpcaoSelecionada]}
-                                onPress={() => setTipo(opcao)}
-                                activeOpacity={0.7}
-                            >
-                                <Text style={[styles.tipoTexto, tipo === opcao && styles.tipoTextoSelecionado]}>
-                                    {opcao}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
-                    </View>
+                    <Secao titulo="Identificação" descricao="Como a unidade aparece para os pacientes.">
+                        <Campo rotulo="Tipo de unidade" tamanho="cheio">
+                            <View style={styles.tipos}>
+                                {TIPOS.map((opcao) => {
+                                    const ativo = tipo === opcao
+                                    return (
+                                        <Pressable
+                                            key={opcao}
+                                            onPress={() => setTipo(opcao)}
+                                            accessibilityRole="button"
+                                            style={(estado: any) => [
+                                                styles.tipoOpcao,
+                                                ativo && styles.tipoOpcaoAtiva,
+                                                !ativo && estado.hovered && styles.tipoOpcaoHover,
+                                            ]}
+                                        >
+                                            <Text style={[styles.tipoTexto, ativo && styles.tipoTextoAtivo]}>{opcao}</Text>
+                                        </Pressable>
+                                    )
+                                })}
+                            </View>
+                        </Campo>
 
-                    {!editando && (
-                        <Input
-                            placeholder="CNES (7 dígitos)"
-                            placeholderTextColor="#7D7D7D"
-                            keyboardType="numeric"
-                            value={cnes}
-                            onChangeText={(valor) => setCnes(valor.replace(/\D/g, '').slice(0, 7))}
-                            maxLength={7}
-                            style={getEstiloInput(erros.cnes)}
+                        {editando ? (
+                            <Campo rotulo="CNES" dica="O CNES identifica a unidade e não pode ser alterado.">
+                                <TextInput style={[styles.input, styles.inputDesabilitado]} value={cnes} editable={false} />
+                            </Campo>
+                        ) : (
+                            <Campo rotulo="CNES (7 dígitos)" erro={mostrarErros && erros.cnes} mensagem="Informe os 7 dígitos do CNES">
+                                <TextInput
+                                    style={estiloInput(erros.cnes)}
+                                    placeholder="Ex.: 2122537"
+                                    placeholderTextColor="#8A97A6"
+                                    keyboardType="numeric"
+                                    value={cnes}
+                                    onChangeText={(valor) => setCnes(valor.replace(/\D/g, '').slice(0, 7))}
+                                    maxLength={7}
+                                />
+                            </Campo>
+                        )}
+
+                        <Campo rotulo="Nome da unidade" erro={mostrarErros && erros.nome} mensagem="Informe o nome da unidade">
+                            <TextInput
+                                style={estiloInput(erros.nome)}
+                                placeholder="Ex.: PSF I Quinta Residência"
+                                placeholderTextColor="#8A97A6"
+                                value={nome}
+                                onChangeText={setNome}
+                                maxLength={100}
+                            />
+                        </Campo>
+                    </Secao>
+
+                    <Secao titulo="Atendimento" descricao="Horário e telefone de contato.">
+                        <Campo
+                            rotulo="Horário de atendimento"
+                            dica={'Use "Segunda a sexta, 07:00 às 16:00" ou "24 horas" para o app mostrar Aberto/Fechado.'}
+                        >
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Ex.: Segunda a sexta, 07:00 às 16:00"
+                                placeholderTextColor="#8A97A6"
+                                value={horario}
+                                onChangeText={setHorario}
+                                maxLength={100}
+                            />
+                            <View style={styles.chipsHorario}>
+                                {HORARIOS_RAPIDOS.map((opcao) => (
+                                    <Pressable
+                                        key={opcao.rotulo}
+                                        onPress={() => setHorario(opcao.valor)}
+                                        accessibilityRole="button"
+                                        style={(estado: any) => [styles.chip, estado.hovered && styles.chipHover]}
+                                    >
+                                        <Text style={styles.chipTexto}>{opcao.rotulo}</Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+                        </Campo>
+
+                        <Campo rotulo="Telefone">
+                            <TextInput
+                                style={styles.input}
+                                placeholder="Ex.: (32) 3441-0000"
+                                placeholderTextColor="#8A97A6"
+                                keyboardType="phone-pad"
+                                value={telefone}
+                                onChangeText={setTelefone}
+                                maxLength={15}
+                            />
+                        </Campo>
+                    </Secao>
+
+                    <Secao titulo="Endereço" descricao="Digite o CEP para preencher rua e bairro automaticamente.">
+                        <Campo rotulo="CEP" erro={mostrarErros && erros.cep} mensagem="Informe um CEP válido">
+                            <View style={styles.cepWrapper}>
+                                <TextInput
+                                    style={estiloInput(erros.cep)}
+                                    placeholder="00000-000"
+                                    placeholderTextColor="#8A97A6"
+                                    keyboardType="numeric"
+                                    value={cep}
+                                    onChangeText={buscarCep}
+                                    maxLength={9}
+                                />
+                                {buscandoCep && <ActivityIndicator style={styles.cepLoader} color="#2A73A0" />}
+                            </View>
+                        </Campo>
+
+                        <Campo rotulo="Número" tamanho="pequeno" erro={mostrarErros && erros.numero} mensagem="Informe o número">
+                            <TextInput
+                                style={estiloInput(erros.numero)}
+                                placeholder="Ex.: 144 ou S/N"
+                                placeholderTextColor="#8A97A6"
+                                value={numero}
+                                onChangeText={setNumero}
+                                maxLength={10}
+                            />
+                        </Campo>
+
+                        <Campo rotulo="Rua" tamanho="cheio" erro={mostrarErros && erros.rua} mensagem="Informe a rua">
+                            <TextInput
+                                style={estiloInput(erros.rua)}
+                                value={rua}
+                                onChangeText={setRua}
+                                maxLength={100}
+                            />
+                        </Campo>
+
+                        <Campo rotulo="Bairro" erro={mostrarErros && erros.bairro} mensagem="Informe o bairro">
+                            <TextInput
+                                style={estiloInput(erros.bairro)}
+                                value={bairro}
+                                onChangeText={setBairro}
+                                maxLength={60}
+                            />
+                        </Campo>
+
+                        <Campo rotulo="Complemento (opcional)">
+                            <TextInput
+                                style={styles.input}
+                                value={complemento}
+                                onChangeText={setComplemento}
+                                maxLength={100}
+                            />
+                        </Campo>
+                    </Secao>
+
+                    <Secao
+                        titulo="Localização no mapa"
+                        descricao="Opcional. Sem coordenadas, a unidade aparece na lista, mas sem mapa."
+                    >
+                        <Campo
+                            rotulo="Coordenadas"
+                            tamanho="cheio"
+                            erro={mostrarErros && erros.coordenadas}
+                            mensagem="Coordenadas inválidas. Use o formato -21.5322, -42.6417"
+                            dica="No Google Maps, clique com o botão direito no local da unidade, clique nos números que aparecem no topo do menu para copiá-los e cole aqui (com ponto, não vírgula, nas casas decimais)."
+                        >
+                            <TextInput
+                                style={estiloInput(erros.coordenadas)}
+                                placeholder="-21.5322, -42.6417"
+                                placeholderTextColor="#8A97A6"
+                                autoCapitalize="none"
+                                value={coordenadas}
+                                onChangeText={setCoordenadas}
+                            />
+                            <View style={styles.acaoMapa}>
+                                <Botao
+                                    rotulo="Procurar este endereço no Google Maps"
+                                    variante="contorno"
+                                    desabilitado={!rua.trim()}
+                                    onPress={abrirNoGoogleMaps}
+                                />
+                            </View>
+                        </Campo>
+                    </Secao>
+
+                    <Secao titulo="Serviços" descricao="Marque os serviços oferecidos pela unidade.">
+                        <Checklist
+                            itens={catalogo.servicos}
+                            selecionados={servicosSel}
+                            colunas={larga ? 2 : 1}
+                            onAlternar={(id) => alternar(servicosSel, id, setServicosSel)}
+                            onTodos={() => setServicosSel(new Set(catalogo.servicos.map((item) => item.id)))}
+                            onLimpar={() => setServicosSel(new Set())}
                         />
-                    )}
+                    </Secao>
 
-                    <Input
-                        placeholder="Nome da unidade"
-                        placeholderTextColor="#7D7D7D"
-                        value={nome}
-                        onChangeText={setNome}
-                        maxLength={100}
-                        style={getEstiloInput(erros.nome)}
-                    />
-
-                    <Input
-                        placeholder="Horário de atendimento"
-                        placeholderTextColor="#7D7D7D"
-                        value={horario}
-                        onChangeText={setHorario}
-                        maxLength={100}
-                        style={styles.input}
-                    />
-                    <View style={styles.horariosRapidos}>
-                        {HORARIOS_RAPIDOS.map((opcao) => (
-                            <TouchableOpacity
-                                key={opcao.rotulo}
-                                style={styles.chip}
-                                onPress={() => setHorario(opcao.valor)}
-                                activeOpacity={0.7}
-                            >
-                                <Text style={styles.chipTexto}>{opcao.rotulo}</Text>
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                    <Text style={styles.dica}>
-                        Use o formato "Segunda a sexta, 07:00 às 16:00" ou "24 horas" para o app mostrar Aberto/Fechado.
-                    </Text>
-
-                    <Input
-                        placeholder="Telefone"
-                        placeholderTextColor="#7D7D7D"
-                        keyboardType="phone-pad"
-                        value={telefone}
-                        onChangeText={setTelefone}
-                        maxLength={15}
-                        style={styles.input}
-                    />
-
-                    <View style={styles.cepWrapper}>
-                        <Input
-                            placeholder="CEP"
-                            placeholderTextColor="#7D7D7D"
-                            keyboardType="numeric"
-                            value={cep}
-                            onChangeText={buscarCep}
-                            maxLength={9}
-                            style={getEstiloInput(erros.cep)}
+                    <Secao titulo="Equipamentos" descricao="Marque os equipamentos e salas disponíveis na unidade.">
+                        <Checklist
+                            itens={catalogo.equipamentos}
+                            selecionados={equipamentosSel}
+                            colunas={larga ? 2 : 1}
+                            onAlternar={(id) => alternar(equipamentosSel, id, setEquipamentosSel)}
+                            onTodos={() => setEquipamentosSel(new Set(catalogo.equipamentos.map((item) => item.id)))}
+                            onLimpar={() => setEquipamentosSel(new Set())}
                         />
-                        {buscandoCep && <ActivityIndicator style={styles.cepLoader} color="#2A73A0" />}
+                    </Secao>
+
+                    <View style={styles.acoesFinais}>
+                        <Botao rotulo="Cancelar" variante="discreto" onPress={voltarAoPainel} />
+                        <Botao
+                            rotulo={salvando ? 'Salvando...' : editando ? 'Salvar alterações' : 'Cadastrar unidade'}
+                            variante="primario"
+                            desabilitado={salvando}
+                            onPress={salvar}
+                        />
                     </View>
 
-                    <Input
-                        placeholder="Rua"
-                        placeholderTextColor="#7D7D7D"
-                        value={rua}
-                        onChangeText={setRua}
-                        maxLength={100}
-                        style={getEstiloInput(erros.rua)}
-                    />
-
-                    <Input
-                        placeholder="Número (ou S/N)"
-                        placeholderTextColor="#7D7D7D"
-                        value={numero}
-                        onChangeText={setNumero}
-                        maxLength={10}
-                        style={getEstiloInput(erros.numero)}
-                    />
-
-                    <Input
-                        placeholder="Bairro"
-                        placeholderTextColor="#7D7D7D"
-                        value={bairro}
-                        onChangeText={setBairro}
-                        maxLength={60}
-                        style={getEstiloInput(erros.bairro)}
-                    />
-
-                    <Input
-                        placeholder="Complemento (opcional)"
-                        placeholderTextColor="#7D7D7D"
-                        value={complemento}
-                        onChangeText={setComplemento}
-                        maxLength={100}
-                        style={styles.input}
-                    />
-
-                    <Input
-                        placeholder="Coordenadas (opcional)"
-                        placeholderTextColor="#7D7D7D"
-                        keyboardType="numbers-and-punctuation"
-                        autoCapitalize="none"
-                        value={coordenadas}
-                        onChangeText={setCoordenadas}
-                        style={getEstiloInput(erros.coordenadas)}
-                    />
-                    <Text style={styles.dica}>
-                        Cole as coordenadas copiadas do Google Maps (botão direito no ponto), no formato
-                        -21.5322, -42.6417 (com ponto). Sem elas, a unidade aparece sem mapa.
-                    </Text>
-                    {mostrarErros && erros.coordenadas && (
-                        <Text style={styles.mensagemCampo}>Coordenadas inválidas. Use o formato -21.5322, -42.6417</Text>
-                    )}
-
-                    <Checklist
-                        titulo="Serviços"
-                        itens={catalogo.servicos}
-                        selecionados={servicosSel}
-                        onAlternar={(id) => alternar(servicosSel, id, setServicosSel)}
-                    />
-
-                    <Checklist
-                        titulo="Equipamentos"
-                        itens={catalogo.equipamentos}
-                        selecionados={equipamentosSel}
-                        onAlternar={(id) => alternar(equipamentosSel, id, setEquipamentosSel)}
-                    />
                 </View>
-
-                <Button
-                    label={editando ? 'Salvar alterações' : 'Cadastrar unidade'}
-                    onPress={salvar}
-                    disabled={salvando}
-                    style={styles.button}
-                />
-
             </ScrollView>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    background: {
-        flex: 1,
+    pagina: { flex: 1, backgroundColor: '#F3F6FA' },
+    centro: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F3F6FA', gap: 16 },
+    textoErro: { fontSize: 16, color: '#B03A2E', paddingHorizontal: 24, textAlign: 'center' },
+
+    topo: {
         backgroundColor: '#FFFFFF',
+        borderBottomWidth: 1,
+        borderBottomColor: '#E1E8F0',
+        paddingHorizontal: 24,
     },
-    centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    textoErro: { fontSize: 16, color: '#E74C3C', paddingHorizontal: 24, textAlign: 'center' },
-    scrollContent: {
-        flexGrow: 1,
-        alignItems: 'center',
-        paddingVertical: 24,
-        paddingHorizontal: 20,
-    },
-    card: {
+    topoInterno: {
         width: '100%',
-        maxWidth: 340,
-        backgroundColor: '#2E73A0',
-        borderRadius: 24,
-        paddingVertical: 24,
-        paddingHorizontal: 20,
+        maxWidth: 920,
+        alignSelf: 'center',
+        height: 64,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
     },
-    title: {
-        fontSize: 22,
-        fontWeight: '500',
-        color: '#FFFFFF',
-        textAlign: 'center',
-        marginBottom: 20,
-    },
-    resumoErro: {
-        color: '#FFD9D9',
-        fontSize: 12,
-        textAlign: 'center',
-        marginTop: -10,
-        marginBottom: 14,
-        paddingHorizontal: 8,
-    },
-    tipos: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-    tipoOpcao: {
-        flex: 1,
+    logo: { width: 120, height: 48 },
+    topoDireita: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    topoMunicipio: { fontSize: 14, color: '#5B6B7F', fontWeight: '500' },
+
+    scroll: { paddingVertical: 28, paddingHorizontal: 24 },
+    conteudo: { width: '100%', maxWidth: 920, alignSelf: 'center', gap: 20 },
+
+    cabecalho: { gap: 4 },
+    titulo: { fontSize: 26, fontWeight: '700', color: '#17365D' },
+    subtitulo: { fontSize: 15, color: '#5B6B7F' },
+
+    caixaErro: {
+        backgroundColor: '#FDECEA',
         borderWidth: 1,
-        borderColor: '#FFFFFF',
-        borderRadius: 16,
-        paddingVertical: 8,
-        paddingHorizontal: 6,
-        alignItems: 'center',
+        borderColor: '#F5C6C0',
+        borderRadius: 12,
+        padding: 14,
     },
-    tipoOpcaoSelecionada: { backgroundColor: '#FFFFFF' },
-    tipoTexto: { color: '#FFFFFF', fontSize: 12, fontWeight: '600', textAlign: 'center' },
-    tipoTextoSelecionado: { color: '#2E73A0' },
-    input: {
-        width: '100%',
+    caixaErroTexto: { color: '#B03A2E', fontSize: 14, fontWeight: '600' },
+
+    secao: {
         backgroundColor: '#FFFFFF',
-        borderRadius: 25,
-        height: 42,
-        paddingHorizontal: 20,
-        marginBottom: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: '#E1E8F0',
+        padding: 24,
+        boxShadow: '0 1px 3px rgba(23, 54, 93, 0.06)',
+    },
+    secaoTitulo: { fontSize: 17, fontWeight: '700', color: '#17365D' },
+    secaoDescricao: { fontSize: 13, color: '#6B7A8C', marginTop: 2 },
+    secaoCorpo: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 18 },
+
+    campo: { flexGrow: 1, flexBasis: 260, minWidth: 0 },
+    campoCheio: { flexBasis: '100%' },
+    campoPequeno: { flexGrow: 0, flexBasis: 170 },
+    rotulo: { fontSize: 13, fontWeight: '600', color: '#33475B', marginBottom: 6 },
+    input: {
+        height: 44,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#D5DEE8',
+        borderRadius: 10,
+        paddingHorizontal: 14,
         fontSize: 14,
         color: '#333333',
-        textAlign: 'center',
-        borderWidth: 0,
     },
-    inputComErro: {
-        borderWidth: 2,
-        borderColor: '#E74C3C',
-        marginBottom: 4,
+    inputErro: { borderColor: '#E74C3C', borderWidth: 2, backgroundColor: '#FFF8F7' },
+    inputDesabilitado: { backgroundColor: '#F1F4F8', color: '#6B7A8C' },
+    mensagemErro: { fontSize: 12, fontWeight: '600', color: '#C0392B', marginTop: 5 },
+    dica: { fontSize: 12, lineHeight: 17, color: '#6B7A8C', marginTop: 6 },
+
+    tipos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    tipoOpcao: {
+        flexGrow: 1,
+        flexBasis: 200,
+        alignItems: 'center',
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#D5DEE8',
+        backgroundColor: '#FFFFFF',
     },
-    mensagemCampo: {
-        color: '#FFD9D9',
-        fontSize: 11,
-        marginBottom: 10,
-        paddingHorizontal: 8,
+    tipoOpcaoHover: { backgroundColor: '#EEF3F8' },
+    tipoOpcaoAtiva: { backgroundColor: '#2E73A0', borderColor: '#2E73A0' },
+    tipoTexto: { fontSize: 14, fontWeight: '600', color: '#17365D' },
+    tipoTextoAtivo: { color: '#FFFFFF' },
+
+    chipsHorario: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+    chip: {
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 16,
+        backgroundColor: '#EEF3F8',
+        borderWidth: 1,
+        borderColor: '#D5DEE8',
     },
-    dica: {
-        color: '#E0F2FE',
-        fontSize: 11,
-        lineHeight: 16,
-        marginTop: -6,
-        marginBottom: 14,
-        paddingHorizontal: 8,
-    },
-    horariosRapidos: {
+    chipHover: { backgroundColor: '#E1EAF3' },
+    chipTexto: { fontSize: 12, fontWeight: '600', color: '#17365D' },
+
+    cepWrapper: { position: 'relative', justifyContent: 'center' },
+    cepLoader: { position: 'absolute', right: 14 },
+
+    acaoMapa: { marginTop: 12 },
+
+    checklistRaiz: { width: '100%' },
+    checklistBarra: {
         flexDirection: 'row',
         flexWrap: 'wrap',
-        gap: 8,
-        marginTop: -6,
-        marginBottom: 8,
-    },
-    chip: {
-        backgroundColor: 'rgba(255, 255, 255, 0.18)',
-        borderRadius: 14,
-        paddingVertical: 5,
-        paddingHorizontal: 10,
-    },
-    chipTexto: { color: '#FFFFFF', fontSize: 12 },
-    cepWrapper: {
-        width: '100%',
-        position: 'relative',
-        justifyContent: 'center',
-    },
-    cepLoader: {
-        position: 'absolute',
-        right: 18,
-        top: 10,
-    },
-    checklist: { marginTop: 6, marginBottom: 6 },
-    checklistTitulo: { color: '#FFFFFF', fontSize: 15, fontWeight: '600', marginBottom: 8 },
-    checklistItem: {
-        backgroundColor: 'rgba(255, 255, 255, 0.12)',
-        borderRadius: 12,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        marginBottom: 6,
-    },
-    checklistItemMarcado: { backgroundColor: 'rgba(124, 255, 178, 0.25)' },
-    checklistTexto: { color: '#E0F2FE', fontSize: 13 },
-    checklistTextoMarcado: { color: '#7CFFB2', fontWeight: '600' },
-    button: {
-        width: '100%',
-        maxWidth: 220,
-        marginTop: 24,
-        backgroundColor: '#389BD6',
-        height: 50,
-        borderRadius: 25,
-        justifyContent: 'center',
         alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+        marginBottom: 12,
     },
+    checklistContador: { fontSize: 13, fontWeight: '600', color: '#5B6B7F' },
+    checklistAcoes: { flexDirection: 'row', gap: 16 },
+    link: { fontSize: 13, fontWeight: '600', color: '#2F80ED' },
+    checklistGrade: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    opcao: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#E1E8F0',
+        backgroundColor: '#FFFFFF',
+    },
+    opcaoHover: { backgroundColor: '#F7FAFD', borderColor: '#C9D5E2' },
+    opcaoMarcada: { backgroundColor: '#EAF4FC', borderColor: '#389BD6' },
+    caixa: {
+        width: 20,
+        height: 20,
+        borderRadius: 5,
+        borderWidth: 2,
+        borderColor: '#B7C4D3',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#FFFFFF',
+    },
+    caixaMarcada: { backgroundColor: '#2F80ED', borderColor: '#2F80ED' },
+    caixaCheck: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', lineHeight: 14 },
+    opcaoTexto: { flexShrink: 1, fontSize: 14, color: '#33475B' },
+    opcaoTextoMarcada: { color: '#17365D', fontWeight: '600' },
+
+    acoesFinais: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, paddingBottom: 12 },
+
+    botao: {
+        alignSelf: 'flex-start',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 10,
+        paddingHorizontal: 18,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: 'transparent',
+    },
+    botaoPressionado: { opacity: 0.85 },
+    botaoDesabilitado: { opacity: 0.55 },
+    botaoTexto: { fontSize: 14, fontWeight: '600' },
+
+    btnPrimario: { backgroundColor: '#389BD6', borderColor: '#389BD6' },
+    btnPrimarioHover: { backgroundColor: '#2E87BE', borderColor: '#2E87BE' },
+    txtPrimario: { color: '#FFFFFF' },
+
+    btnContorno: { backgroundColor: '#FFFFFF', borderColor: '#2F80ED' },
+    btnContornoHover: { backgroundColor: '#EAF2FE' },
+    txtContorno: { color: '#2F80ED' },
+
+    btnDiscreto: { backgroundColor: 'transparent', borderColor: '#C9D5E2' },
+    btnDiscretoHover: { backgroundColor: '#EEF3F8' },
+    txtDiscreto: { color: '#17365D' },
 })
+
+const estilosBotao = {
+    primario: { base: styles.btnPrimario, hover: styles.btnPrimarioHover, texto: styles.txtPrimario },
+    contorno: { base: styles.btnContorno, hover: styles.btnContornoHover, texto: styles.txtContorno },
+    discreto: { base: styles.btnDiscreto, hover: styles.btnDiscretoHover, texto: styles.txtDiscreto },
+}

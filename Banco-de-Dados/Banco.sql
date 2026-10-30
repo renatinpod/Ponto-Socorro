@@ -12,17 +12,25 @@ CREATE TABLE Endereco (
     Longitude DECIMAL(10,7) NULL
 );
 
+
 CREATE TABLE Usuario (
     Carteira_do_SUS VARCHAR(15) PRIMARY KEY,
     CPF VARCHAR(11) NOT NULL UNIQUE,
     Nome VARCHAR(100) NOT NULL,
     Senha VARCHAR(255) NOT NULL,
     Sintoma VARCHAR(150),
+
+    Aceite_Termos_Em DATETIME NULL,
+    Versao_Termos VARCHAR(20) NULL,
+    Versao_Privacidade VARCHAR(20) NULL,
+
     idEndereco INT NOT NULL UNIQUE,
+
     CONSTRAINT fk_usuario_endereco
-	FOREIGN KEY (idEndereco) REFERENCES Endereco(idEndereco)
-	ON DELETE CASCADE ON UPDATE CASCADE
+    FOREIGN KEY (idEndereco) REFERENCES Endereco(idEndereco)
+    ON DELETE CASCADE ON UPDATE CASCADE
 );
+
 
 CREATE TABLE Municipio (
     idMunicipio INT AUTO_INCREMENT PRIMARY KEY,

@@ -82,7 +82,7 @@ export default function Emergencia() {
                                 pathname: '/ubs',
                                 params: { cnes: hospital.cnes, origem: 'atual', resultadoCor: resultadoCor || 'vermelho' },
                             })} accessibilityRole="button" accessibilityLabel={'Ver informações de ' + hospital.nome}>
-                                <Ionicons name="medkit-outline" size={54} color="#1A1A1A" />
+                                <Ionicons name="business-outline" size={54} color="#1A1A1A" />
                                 <View style={styles.informacoes}>
                                     <Text style={styles.nome}>{hospital.nome}</Text>
                                     <Text style={styles.texto}>Hospital</Text>

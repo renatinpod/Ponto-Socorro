@@ -63,25 +63,50 @@ function corrigirDados(dados: Estabelecimento): Estabelecimento {
     }
 }
 
+
 function iconeServico(nome: string) {
-    const texto = nome.toLowerCase()
-    if (texto.includes('pediatr')) return 'people-outline' as const
-    if (texto.includes('dent') || texto.includes('odont')) return 'happy-outline' as const
+    const texto = nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+    if (texto.includes('pediatr') || texto.includes('infantil')) return 'people-outline' as const
+    if (texto.includes('odont') || texto.includes('dent')) return 'happy-outline' as const
+    if (texto.includes('vacin') || texto.includes('imuniz')) return 'shield-checkmark-outline' as const
+    if (texto.includes('curativ') || texto.includes('ferida')) return 'bandage-outline' as const
     if (texto.includes('enferm')) return 'medical-outline' as const
-    if (texto.includes('curativ')) return 'bandage-outline' as const
-    if (texto.includes('mulher') || texto.includes('ginec')) return 'woman-outline' as const
-    if (texto.includes('exame')) return 'document-text-outline' as const
-    if (texto.includes('vacin')) return 'shield-checkmark-outline' as const
+    if (texto.includes('ginec') || texto.includes('mulher')) return 'female-outline' as const
+    if (texto.includes('gestant') || texto.includes('pre-natal')) return 'heart-outline' as const
+    if (texto.includes('psicolog') || texto.includes('saude mental')) return 'chatbubbles-outline' as const
+    if (texto.includes('nutri')) return 'nutrition-outline' as const
+    if (texto.includes('fisioterap') || texto.includes('reabilit')) return 'body-outline' as const
+    if (texto.includes('farmac') || texto.includes('medicament')) return 'medkit-outline' as const
+    if (texto.includes('laborator') || texto.includes('coleta')) return 'flask-outline' as const
+    if (texto.includes('exame') || texto.includes('teste')) return 'document-text-outline' as const
+    if (texto.includes('consulta') || texto.includes('clinico')) return 'person-outline' as const
+    if (texto.includes('urgencia') || texto.includes('emergencia')) return 'alert-circle-outline' as const
+    if (texto.includes('cirurg')) return 'cut-outline' as const
+
     return 'medkit-outline' as const
 }
 
 function iconeEquipamento(nome: string) {
-    const texto = nome.toLowerCase()
-    if (texto.includes('ecg') || texto.includes('eletro')) return 'pulse-outline' as const
-    if (texto.includes('ultra')) return 'desktop-outline' as const
-    if (texto.includes('raio')) return 'scan-outline' as const
+    const texto = nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+    if (texto.includes('eletrocardio') || texto.includes('ecg')) return 'pulse-outline' as const
+    if (texto.includes('ultrassom') || texto.includes('ultrasson')) return 'scan-outline' as const
+    if (texto.includes('raio') || texto.includes('radiograf')) return 'scan-outline' as const
+    if (texto.includes('tomograf')) return 'scan-outline' as const
+    if (texto.includes('ressonancia')) return 'scan-outline' as const
+    if (texto.includes('desfibril')) return 'heart-outline' as const
+    if (texto.includes('oxigen') || texto.includes('respirador') || texto.includes('ventilador')) return 'fitness-outline' as const
+    if (texto.includes('termometro')) return 'thermometer-outline' as const
+    if (texto.includes('balanca')) return 'scale-outline' as const
+    if (texto.includes('microscop')) return 'flask-outline' as const
+    if (texto.includes('cadeira de rodas')) return 'accessibility-outline' as const
+    if (texto.includes('maca') || texto.includes('leito') || texto.includes('cama')) return 'bed-outline' as const
+    if (texto.includes('computador') || texto.includes('monitor')) return 'desktop-outline' as const
+
     return 'hardware-chip-outline' as const
 }
+
 
 export default function Ubs() {
     const { cnes, origem, resultadoCor } = useLocalSearchParams<{

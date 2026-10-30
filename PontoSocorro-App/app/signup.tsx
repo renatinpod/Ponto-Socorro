@@ -47,6 +47,7 @@ export default function Signup() {
     const [cnsFocado, setCnsFocado] = useState(false)
     const [senhaFocada, setSenhaFocada] = useState(false)
     const [tentouEnviar, setTentouEnviar] = useState(false)
+    const [aceitouTermos, setAceitouTermos] = useState(false)
 
     const { login } = useAuth()
 
@@ -129,6 +130,13 @@ export default function Signup() {
         if (temErro) {
             return
         }
+        if (!aceitouTermos) {
+            mostrarAlerta(
+                'Aceite necessário',
+                'Leia e aceite os Termos de Uso e a Política de Privacidade para continuar.'
+            )
+            return
+        }
 
         try {
             await api.post('/api/auth/register', {
@@ -142,7 +150,9 @@ export default function Signup() {
                 municipio,
                 senha,
                 confirmacaoSenha: confirmarSenha,
+                aceitouTermos: aceitouTermos,
             })
+
 
             const loginResponse = await api.post('/api/auth/login', {
                 carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
@@ -439,6 +449,35 @@ export default function Signup() {
                     </TouchableOpacity>
                 </View>
 
+                <View style={styles.termosContainer}>
+                <TouchableOpacity
+                    style={styles.termosCheckbox}
+                    onPress={() => setAceitouTermos(!aceitouTermos)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: aceitouTermos }}
+                    accessibilityLabel="Li e aceito os Termos de Uso e a Política de Privacidade"
+                >
+                    <Ionicons
+                        name={aceitouTermos ? 'checkbox' : 'square-outline'}
+                        size={24}
+                        color="#2E73A0"
+                    />
+                    <Text style={styles.termosTexto}>
+                        Li e aceito os Termos de Uso e a Política de Privacidade.
+                    </Text>
+                </TouchableOpacity>
+
+                <View style={styles.termosLinks}>
+                    <TouchableOpacity onPress={() => router.push('/termos' as any)}>
+                        <Text style={styles.termosLink}>Termos de Uso</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity onPress={() => router.push('/privacidade' as any)}>
+                        <Text style={styles.termosLink}>Política de Privacidade</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+
                 <Button
                     label="Cadastrar"
                     onPress={handleCadastro}
@@ -611,4 +650,40 @@ const styles = StyleSheet.create({
         marginTop: 10,
         textAlign: 'center',
     },
+    termosContainer: {
+    width: '100%',
+    maxWidth: 340,
+    marginTop: 20,
+    alignItems: 'center',
+},
+
+termosCheckbox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+},
+
+termosTexto: {
+    flex: 1,
+    color: '#333333',
+    fontSize: 13,
+    lineHeight: 19,
+},
+
+termosLinks: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 18,
+    marginTop: 12,
+},
+
+termosLink: {
+    color: '#2E73A0',
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+},
+
 })

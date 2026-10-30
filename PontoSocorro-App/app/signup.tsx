@@ -1,12 +1,24 @@
+
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
 import { useState } from "react"
-import { Alert, Platform, ScrollView, StyleSheet, Text, View, TouchableOpacity, ActivityIndicator, Linking } from "react-native"
+import {
+    Alert,
+    Platform,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+    TouchableOpacity,
+    ActivityIndicator,
+    Linking
+} from "react-native"
 import { AppHeader } from '@/components/AppHeader'
 import api from '@/utils/api'
 import { validarCPF, formatarCPF } from '@/utils/validarCPF'
 import { useAuth } from '@/contexts/AuthContext'
+import { Ionicons } from '@expo/vector-icons'
 
 const mostrarAlerta = (titulo: string, mensagem: string) => {
     if (Platform.OS === 'web') {
@@ -27,10 +39,15 @@ export default function Signup() {
     const [municipio, setMunicipio] = useState('')
     const [senha, setSenha] = useState('')
     const [confirmarSenha, setConfirmarSenha] = useState('')
+
+    const [mostrarSenha, setMostrarSenha] = useState(false)
+    const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false)
+
     const [buscandoCep, setBuscandoCep] = useState(false)
     const [cnsFocado, setCnsFocado] = useState(false)
     const [senhaFocada, setSenhaFocada] = useState(false)
     const [tentouEnviar, setTentouEnviar] = useState(false)
+
     const { login } = useAuth()
 
     const buscarCep = async (valor: string) => {
@@ -41,6 +58,7 @@ export default function Signup() {
         if (cepLimpo.length !== 8) return
 
         setBuscandoCep(true)
+
         try {
             const response = await api.get(`/api/endereco/${cepLimpo}`)
             setRua(response.data.rua)
@@ -63,8 +81,12 @@ export default function Signup() {
 
     const formatarCNS = (valor: string) => {
         const numeros = valor.replace(/\D/g, '').slice(0, 15)
-        return [numeros.slice(0, 3), numeros.slice(3, 7), numeros.slice(7, 11), numeros.slice(11)]
-            .filter(Boolean).join(' ')
+        return [
+            numeros.slice(0, 3),
+            numeros.slice(3, 7),
+            numeros.slice(7, 11),
+            numeros.slice(11)
+        ].filter(Boolean).join(' ')
     }
 
     const validarCns = (valor: string) => {
@@ -72,20 +94,17 @@ export default function Signup() {
         return cnsLimpo.length === 15
     }
 
-    // Critérios de senha avaliados a cada render, usados tanto na validação
-    // quanto no checklist visual (fica verde conforme cada um é atendido).
     const criteriosSenha = {
         tamanho: senha.length >= 8,
         maiuscula: /[A-Z]/.test(senha),
         especial: /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(senha),
     }
 
-    const senhaValida = criteriosSenha.tamanho && criteriosSenha.maiuscula && criteriosSenha.especial
+    const senhaValida =
+        criteriosSenha.tamanho &&
+        criteriosSenha.maiuscula &&
+        criteriosSenha.especial
 
-    // Erros calculados a cada render (não é estado) — só passam a valer
-    // visualmente depois da primeira tentativa de envio (tentouEnviar).
-    // Assim, a borda vermelha de um campo some sozinha assim que a pessoa
-    // corrige o valor, sem precisar clicar em "Cadastrar" de novo.
     const erros = {
         nome: !nome.trim(),
         cpf: !validarCPF(cpf),
@@ -130,21 +149,35 @@ export default function Signup() {
                 senha,
             })
 
-            await login(loginResponse.data.token, loginResponse.data.usuario)
+            await login(
+                loginResponse.data.token,
+                loginResponse.data.usuario
+            )
 
             mostrarAlerta('Sucesso', 'Conta criada com sucesso!')
             router.push('/')
         } catch (error: any) {
-            console.log('Erro:', JSON.stringify(error.response?.data))
-            mostrarAlerta('Erro', error.response?.data?.error || 'Erro ao criar conta. Tente novamente.')
+            console.log(
+                'Erro:',
+                JSON.stringify(error.response?.data)
+            )
+
+            mostrarAlerta(
+                'Erro',
+                error.response?.data?.error ||
+                'Erro ao criar conta. Tente novamente.'
+            )
         }
     }
 
     return (
         <View style={styles.background}>
             <AppHeader voltar />
-            <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+            >
                 <View style={styles.card}>
                     <Text style={styles.title}>Cadastrar-se</Text>
 
@@ -167,7 +200,9 @@ export default function Signup() {
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={cpf}
-                        onChangeText={(valor) => setCpf(formatarCPF(valor))}
+                        onChangeText={(valor) =>
+                            setCpf(formatarCPF(valor))
+                        }
                         maxLength={14}
                         style={getEstiloInput(erros.cpf)}
                     />
@@ -178,7 +213,11 @@ export default function Signup() {
                         keyboardType="default"
                         inputMode="numeric"
                         value={formatarCNS(carteiraDoSus)}
-                        onChangeText={(valor) => setCarteiraDoSus(valor.replace(/\D/g, '').slice(0, 15))}
+                        onChangeText={(valor) =>
+                            setCarteiraDoSus(
+                                valor.replace(/\D/g, '').slice(0, 15)
+                            )
+                        }
                         onFocus={() => setCnsFocado(true)}
                         onBlur={() => setCnsFocado(false)}
                         maxLength={18}
@@ -188,12 +227,24 @@ export default function Signup() {
                     {cnsFocado && (
                         <View style={styles.dicaWrapper}>
                             <Text style={styles.dicaTexto}>
-                                Não sabe seu CNS? O jeito mais prático é consultar no site gov.br
-                                (Meu Cadastro no SUS) usando seu login gov.br. Também dá pra ver
-                                no app "Meu SUS Digital" ou no seu cartão físico do SUS.
+                                Não sabe seu CNS? O jeito mais prático é
+                                consultar no site gov.br (Meu Cadastro no SUS)
+                                usando seu login gov.br. Também dá pra ver
+                                no app "Meu SUS Digital" ou no seu cartão
+                                físico do SUS.
                             </Text>
-                            <TouchableOpacity onPress={() => Linking.openURL('https://www.gov.br/pt-br/servicos/emitir-cartao-nacional-de-saude')} activeOpacity={0.7}>
-                                <Text style={styles.dicaLink}>Abrir gov.br</Text>
+
+                            <TouchableOpacity
+                                onPress={() =>
+                                    Linking.openURL(
+                                        'https://www.gov.br/pt-br/servicos/emitir-cartao-nacional-de-saude'
+                                    )
+                                }
+                                activeOpacity={0.7}
+                            >
+                                <Text style={styles.dicaLink}>
+                                    Abrir gov.br
+                                </Text>
                             </TouchableOpacity>
                         </View>
                     )}
@@ -208,7 +259,13 @@ export default function Signup() {
                             maxLength={9}
                             style={getEstiloInput(erros.cep)}
                         />
-                        {buscandoCep && <ActivityIndicator style={styles.cepLoader} color="#2A73A0" />}
+
+                        {buscandoCep && (
+                            <ActivityIndicator
+                                style={styles.cepLoader}
+                                color="#2A73A0"
+                            />
+                        )}
                     </View>
 
                     {rua !== '' && (
@@ -228,51 +285,165 @@ export default function Signup() {
                         style={getEstiloInput(erros.numero)}
                     />
 
-                    <Input
-                        placeholder="Digite sua senha"
-                        placeholderTextColor="#7D7D7D"
-                        secureTextEntry
-                        value={senha}
-                        onChangeText={setSenha}
-                        onFocus={() => setSenhaFocada(true)}
-                        onBlur={() => setSenhaFocada(false)}
-                        style={getEstiloInput(erros.senha)}
-                    />
+                    {/* CAMPO DE SENHA */}
+                    <View
+                        style={{
+                            position: 'relative',
+                            width: '100%'
+                        }}
+                    >
+                        <Input
+                            placeholder="Digite sua senha"
+                            placeholderTextColor="#7D7D7D"
+                            secureTextEntry={!mostrarSenha}
+                            value={senha}
+                            onChangeText={setSenha}
+                            onFocus={() => setSenhaFocada(true)}
+                            onBlur={() => setSenhaFocada(false)}
+                            style={[
+                                getEstiloInput(erros.senha),
+                                { paddingRight: 50 }
+                            ]}
+                        />
 
+                        <TouchableOpacity
+                            onPress={() =>
+                                setMostrarSenha(!mostrarSenha)
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                mostrarSenha
+                                    ? 'Ocultar senha'
+                                    : 'Mostrar senha'
+                            }
+                            style={{
+                                position: 'absolute',
+                                right: 12,
+                                top: 10,
+                                padding: 2
+                            }}
+                        >
+                            <Ionicons
+                                name={
+                                    mostrarSenha
+                                        ? 'eye-off-outline'
+                                        : 'eye-outline'
+                                }
+                                size={22}
+                                color="#555555"
+                            />
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* REQUISITOS DA SENHA */}
                     {senhaFocada && (
                         <View style={styles.criteriosWrapper}>
-                            <Text style={[styles.criterioItem, criteriosSenha.tamanho && styles.criterioAtendido]}>
+                            <Text
+                                style={[
+                                    styles.criterioItem,
+                                    criteriosSenha.tamanho &&
+                                        styles.criterioAtendido
+                                ]}
+                            >
                                 {criteriosSenha.tamanho ? '✓' : '○'} Mínimo 8 caracteres
                             </Text>
-                            <Text style={[styles.criterioItem, criteriosSenha.maiuscula && styles.criterioAtendido]}>
+
+                            <Text
+                                style={[
+                                    styles.criterioItem,
+                                    criteriosSenha.maiuscula &&
+                                        styles.criterioAtendido
+                                ]}
+                            >
                                 {criteriosSenha.maiuscula ? '✓' : '○'} 1 letra maiúscula
                             </Text>
-                            <Text style={[styles.criterioItem, criteriosSenha.especial && styles.criterioAtendido]}>
+
+                            <Text
+                                style={[
+                                    styles.criterioItem,
+                                    criteriosSenha.especial &&
+                                        styles.criterioAtendido
+                                ]}
+                            >
                                 {criteriosSenha.especial ? '✓' : '○'} 1 caractere especial
                             </Text>
                         </View>
                     )}
 
-                    <Input
-                        placeholder="Confirme sua senha"
-                        placeholderTextColor="#7D7D7D"
-                        secureTextEntry
-                        value={confirmarSenha}
-                        onChangeText={setConfirmarSenha}
-                        style={getEstiloInput(erros.confirmarSenha)}
-                    />
+                    {/* CONFIRMAR SENHA */}
+                    <View
+                        style={{
+                            position: 'relative',
+                            width: '100%'
+                        }}
+                    >
+                        <Input
+                            placeholder="Confirme sua senha"
+                            placeholderTextColor="#7D7D7D"
+                            secureTextEntry={!mostrarConfirmarSenha}
+                            value={confirmarSenha}
+                            onChangeText={setConfirmarSenha}
+                            style={[
+                                getEstiloInput(erros.confirmarSenha),
+                                { paddingRight: 50 }
+                            ]}
+                        />
 
-                    {mostrarErros && erros.confirmarSenha && confirmarSenha !== '' && senha !== confirmarSenha && (
-                        <Text style={styles.mensagemCampo}>As senhas não coincidem</Text>
-                    )}
+                        <TouchableOpacity
+                            onPress={() =>
+                                setMostrarConfirmarSenha(
+                                    !mostrarConfirmarSenha
+                                )
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                                mostrarConfirmarSenha
+                                    ? 'Ocultar senha'
+                                    : 'Mostrar senha'
+                            }
+                            style={{
+                                position: 'absolute',
+                                right: 12,
+                                top: 10,
+                                padding: 2
+                            }}
+                        >
+                            <Ionicons
+                                name={
+                                    mostrarConfirmarSenha
+                                        ? 'eye-off-outline'
+                                        : 'eye-outline'
+                                }
+                                size={22}
+                                color="#555555"
+                            />
+                        </TouchableOpacity>
+                    </View>
 
-                    <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
-                        <Text style={styles.footerLink}>Já tem conta? Entre aqui</Text>
+                    {mostrarErros &&
+                        erros.confirmarSenha &&
+                        confirmarSenha !== '' &&
+                        senha !== confirmarSenha && (
+                            <Text style={styles.mensagemCampo}>
+                                As senhas não coincidem
+                            </Text>
+                        )}
+
+                    <TouchableOpacity
+                        onPress={() => router.push('/login')}
+                        activeOpacity={0.7}
+                    >
+                        <Text style={styles.footerLink}>
+                            Já tem conta? Entre aqui
+                        </Text>
                     </TouchableOpacity>
                 </View>
 
-                <Button label="Cadastrar" onPress={handleCadastro} style={styles.button} />
-
+                <Button
+                    label="Cadastrar"
+                    onPress={handleCadastro}
+                    style={styles.button}
+                />
             </ScrollView>
         </View>
     )
@@ -283,6 +454,7 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#FFFFFF',
     },
+
     scrollContent: {
         flexGrow: 1,
         justifyContent: 'center',
@@ -290,15 +462,18 @@ const styles = StyleSheet.create({
         paddingVertical: 40,
         paddingHorizontal: 20,
     },
+
     logoWrapper: {
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 20,
     },
+
     logoIcon: {
         width: 180,
         height: 140,
     },
+
     card: {
         width: '100%',
         maxWidth: 340,
@@ -307,6 +482,7 @@ const styles = StyleSheet.create({
         paddingVertical: 24,
         paddingHorizontal: 20,
     },
+
     title: {
         fontSize: 22,
         fontWeight: '500',
@@ -314,6 +490,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 20,
     },
+
     resumoErro: {
         color: '#FFD9D9',
         fontSize: 12,
@@ -322,6 +499,7 @@ const styles = StyleSheet.create({
         marginBottom: 14,
         paddingHorizontal: 8,
     },
+
     input: {
         width: '100%',
         backgroundColor: '#FFFFFF',
@@ -334,11 +512,13 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         borderWidth: 0,
     },
+
     inputComErro: {
         borderWidth: 2,
         borderColor: '#E74C3C',
         marginBottom: 4,
     },
+
     mensagemCampo: {
         color: '#FFD9D9',
         fontSize: 11,
@@ -346,26 +526,31 @@ const styles = StyleSheet.create({
         marginTop: -2,
         paddingHorizontal: 8,
     },
+
     cepWrapper: {
         width: '100%',
         position: 'relative',
         justifyContent: 'center',
     },
+
     cepLoader: {
         position: 'absolute',
         right: 18,
         top: 10,
     },
+
     enderecoPreviewWrapper: {
         marginTop: -6,
         marginBottom: 10,
         paddingHorizontal: 8,
     },
+
     enderecoPreview: {
         color: '#E0F2FE',
         fontSize: 12,
         textAlign: 'center',
     },
+
     dicaWrapper: {
         backgroundColor: 'rgba(255, 255, 255, 0.12)',
         borderRadius: 12,
@@ -373,12 +558,14 @@ const styles = StyleSheet.create({
         marginTop: -6,
         marginBottom: 14,
     },
+
     dicaTexto: {
         color: '#E0F2FE',
         fontSize: 12,
         lineHeight: 17,
         textAlign: 'left',
     },
+
     dicaLink: {
         color: '#FFFFFF',
         fontSize: 12,
@@ -386,20 +573,24 @@ const styles = StyleSheet.create({
         textDecorationLine: 'underline',
         marginTop: 6,
     },
+
     criteriosWrapper: {
         marginTop: -6,
         marginBottom: 12,
         paddingHorizontal: 8,
     },
+
     criterioItem: {
         color: '#E0F2FE',
         fontSize: 12,
         marginBottom: 2,
     },
+
     criterioAtendido: {
         color: '#7CFFB2',
         fontWeight: '600',
     },
+
     button: {
         width: '100%',
         maxWidth: 220,
@@ -410,6 +601,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+
     footerLink: {
         color: '#FFFFFF',
         fontSize: 14,

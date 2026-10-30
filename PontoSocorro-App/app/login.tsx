@@ -6,10 +6,12 @@ import { Alert, ScrollView, StyleSheet, Text, View, TouchableOpacity } from "rea
 import api from '@/utils/api'
 import { AppHeader } from '@/components/AppHeader'
 import { useAuth } from '@/contexts/AuthContext'
+import { Ionicons } from '@expo/vector-icons'
 
 export default function Login() {
     const [identificador, setIdentificador] = useState('')
     const [senha, setSenha] = useState('')
+    const [mostrarSenha, setMostrarSenha] = useState(false)
     const [tentouEnviar, setTentouEnviar] = useState(false)
     const { login } = useAuth()
 
@@ -79,7 +81,7 @@ export default function Login() {
                     )}
 
                     <Input
-                        placeholder="CPF ou número do CNS"
+                        placeholder="Digite seu CPF"
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={identificador}
@@ -88,14 +90,37 @@ export default function Login() {
                         style={getEstiloInput(erros.identificador)}
                     />
 
+                    <View style={{ position: 'relative', width: '100%' }}>
                     <Input
                         placeholder="Digite sua senha"
                         placeholderTextColor="#7D7D7D"
-                        secureTextEntry
+                        secureTextEntry={!mostrarSenha}
                         value={senha}
                         onChangeText={setSenha}
-                        style={getEstiloInput(erros.senha)}
+                        style={[
+                            getEstiloInput(erros.senha),
+                            { paddingRight: 50 }
+                        ]}
                     />
+
+                    <TouchableOpacity
+                        onPress={() => setMostrarSenha(!mostrarSenha)}
+                        accessibilityRole="button"
+                        accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                        style={{
+                            position: 'absolute',
+                            right: 12,
+                            top: 12,
+                            padding: 2
+                        }}
+                    >
+                        <Ionicons
+                            name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
+                            size={22}
+                            color="#555555"
+                        />
+                    </TouchableOpacity>
+                    </View>
 
                     <TouchableOpacity onPress={() => router.push('/signup')} activeOpacity={0.7}>
                         <Text style={styles.footerLink}>Não tem conta? Cadastre-se</Text>

@@ -17,6 +17,7 @@ CREATE TABLE Usuario (
     Carteira_do_SUS VARCHAR(15) PRIMARY KEY,
     CPF VARCHAR(11) NOT NULL UNIQUE,
     Nome VARCHAR(100) NOT NULL,
+    Email VARCHAR(255) NULL UNIQUE,
     Senha VARCHAR(255) NOT NULL,
     Sintoma VARCHAR(150),
 
@@ -31,15 +32,41 @@ CREATE TABLE Usuario (
     ON DELETE CASCADE ON UPDATE CASCADE
 );
 
-
 CREATE TABLE Municipio (
     idMunicipio INT AUTO_INCREMENT PRIMARY KEY,
     Codigo_IBGE CHAR(7) NOT NULL UNIQUE,
     Nome VARCHAR(60) NOT NULL,
     UF CHAR(2) NOT NULL,
     CEP_Principal CHAR(8) NOT NULL,
+    Email VARCHAR(255) NULL,
     Senha VARCHAR(255) NOT NULL
 );
+
+
+CREATE TABLE recuperacao_senha (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    Carteira_do_SUS VARCHAR(15) NOT NULL,
+    Token_Hash CHAR(64) NOT NULL,
+    Criado_Em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Expira_Em DATETIME NOT NULL,
+    Usado_Em DATETIME NULL,
+    INDEX idx_token (Token_Hash),
+    INDEX idx_usuario (Carteira_do_SUS)
+);
+
+CREATE TABLE recuperacao_senha_municipio (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    idMunicipio INT NOT NULL,
+    Token_Hash CHAR(64) NOT NULL,
+    Criado_Em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    Expira_Em DATETIME NOT NULL,
+    Usado_Em DATETIME NULL,
+    INDEX idx_token_municipio (Token_Hash),
+    CONSTRAINT fk_recuperacao_municipio
+        FOREIGN KEY (idMunicipio) REFERENCES Municipio(idMunicipio)
+        ON DELETE CASCADE
+);
+
 
 CREATE TABLE Estabelecimento_de_saude (
     CNES CHAR(7) PRIMARY KEY,

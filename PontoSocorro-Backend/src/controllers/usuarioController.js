@@ -1,12 +1,14 @@
 const bcrypt = require('bcrypt')
 const pool = require('../config/db')
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
 async function buscarPerfil(req, res, next) {
     try {
         const carteiraSus = req.usuario.carteiraDoSus
 
         const [usuarios] = await pool.query(
-            `SELECT u.Carteira_do_SUS, u.CPF, u.Nome,
+            `SELECT u.Carteira_do_SUS, u.CPF, u.Nome, u.Email,
                     e.Rua, e.Numero, e.Bairro, e.CEP, e.Municipio, e.Complemento
              FROM Usuario u
              JOIN Endereco e ON e.idEndereco = u.idEndereco
@@ -24,6 +26,7 @@ async function buscarPerfil(req, res, next) {
             carteiraDoSus: usuario.Carteira_do_SUS,
             cpf: usuario.CPF,
             nome: usuario.Nome,
+            email: usuario.Email,
             endereco: {
                 rua: usuario.Rua,
                 numero: usuario.Numero,
@@ -41,7 +44,7 @@ async function buscarPerfil(req, res, next) {
 async function atualizarPerfil(req, res, next) {
     try {
         const carteiraSus = req.usuario.carteiraDoSus
-        const { nome, cep, rua, numero, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
+        const { nome, email, cep, rua, numero, bairro, municipio, senhaAtual, novaSenha, confirmacaoNovaSenha } = req.body
 
         const [usuarios] = await pool.query(
             `SELECT u.idEndereco, u.Senha, e.CEP, e.Rua, e.Numero, e.Bairro, e.Municipio
@@ -65,6 +68,26 @@ async function atualizarPerfil(req, res, next) {
                 'UPDATE Usuario SET Nome = ? WHERE Carteira_do_SUS = ?',
                 [nomeLimpo, carteiraSus]
             )
+        }
+
+        if (email !== undefined) {
+            const emailLimpo = String(email).trim().toLowerCase()
+
+            if (!EMAIL_REGEX.test(emailLimpo)) {
+                return res.status(400).json({ error: 'Informe um e-mail válido' })
+            }
+
+            try {
+                await pool.query(
+                    'UPDATE Usuario SET Email = ? WHERE Carteira_do_SUS = ?',
+                    [emailLimpo, carteiraSus]
+                )
+            } catch (e) {
+                if (e.code === 'ER_DUP_ENTRY') {
+                    return res.status(409).json({ error: 'Este e-mail já está em uso' })
+                }
+                throw e
+            }
         }
 
         if (cep && rua && bairro && municipio && numero) {

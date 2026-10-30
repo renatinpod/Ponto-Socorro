@@ -1,10 +1,28 @@
-
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
+const crypto = require('crypto')
 const pool = require('../config/db')
+const { enviarEmailRedefinicao } = require('../services/mailService')
 
 const VERSAO_TERMOS = 'v00.00.01'
 const VERSAO_PRIVACIDADE = 'v00.00.01'
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function hashToken(token) {
+    return crypto.createHash('sha256').update(token).digest('hex')
+}
+
+function validarForcaSenha(valor) {
+    const senha = String(valor || '')
+
+    if (senha.length < 8) return 'A senha deve ter no mínimo 8 caracteres'
+    if (!/[A-Z]/.test(senha)) return 'A senha deve conter ao menos uma letra maiúscula'
+    if (!/[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(senha)) {
+        return 'A senha deve conter ao menos um caractere especial'
+    }
+    return null
+}
 
 function validarCPF(cpf) {
     const cpfLimpo = String(cpf).replace(/\D/g, '')
@@ -42,6 +60,7 @@ async function register(req, res) {
         carteiraDoSus,
         cpf,
         nome,
+        email,
         senha,
         confirmacaoSenha,
         sintoma,
@@ -68,6 +87,14 @@ async function register(req, res) {
     ) {
         return res.status(400).json({
             error: 'Preencha todos os campos obrigatórios'
+        })
+    }
+
+    const emailLimpo = String(email || '').trim().toLowerCase()
+
+    if (!EMAIL_REGEX.test(emailLimpo)) {
+        return res.status(400).json({
+            error: 'Informe um e-mail válido'
         })
     }
 
@@ -120,6 +147,7 @@ async function register(req, res) {
                 Carteira_do_SUS,
                 CPF,
                 Nome,
+                Email,
                 Senha,
                 Sintoma,
                 idEndereco,
@@ -127,11 +155,12 @@ async function register(req, res) {
                 Versao_Termos,
                 Versao_Privacidade
             )
-            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)`,
+            VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)`,
             [
                 carteiraDoSus,
                 cpfLimpo,
                 nome,
+                emailLimpo,
                 senhaHash,
                 sintoma || null,
                 idEndereco,
@@ -155,7 +184,7 @@ async function register(req, res) {
 
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(409).json({
-                error: 'Carteira do SUS ou CPF já cadastrados'
+                error: 'Carteira do SUS, CPF ou e-mail já cadastrados'
             })
         }
 
@@ -253,7 +282,126 @@ async function login(req, res) {
     }
 }
 
+async function esqueciSenha(req, res) {
+    const resposta = {
+        message: 'Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.'
+    }
+
+    const email = String(req.body.email || '').trim().toLowerCase()
+
+    if (!EMAIL_REGEX.test(email)) {
+        return res.status(400).json({ error: 'Informe um e-mail válido' })
+    }
+
+    try {
+        const [rows] = await pool.query(
+            'SELECT Carteira_do_SUS, Nome FROM Usuario WHERE Email = ?',
+            [email]
+        )
+
+        if (rows.length === 0) return res.json(resposta)
+
+        const usuario = rows[0]
+
+        const [recentes] = await pool.query(
+            `SELECT id FROM recuperacao_senha
+             WHERE Carteira_do_SUS = ? AND Criado_Em > DATE_SUB(NOW(), INTERVAL 1 MINUTE)`,
+            [usuario.Carteira_do_SUS]
+        )
+
+        if (recentes.length > 0) return res.json(resposta)
+
+        await pool.query(
+            `UPDATE recuperacao_senha SET Usado_Em = NOW()
+             WHERE Carteira_do_SUS = ? AND Usado_Em IS NULL`,
+            [usuario.Carteira_do_SUS]
+        )
+
+        const token = crypto.randomBytes(32).toString('hex')
+
+        await pool.query(
+            `INSERT INTO recuperacao_senha (Carteira_do_SUS, Token_Hash, Expira_Em)
+             VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))`,
+            [usuario.Carteira_do_SUS, hashToken(token)]
+        )
+
+        const link = `${process.env.APP_URL}/redefinir-senha?token=${token}`
+
+        await enviarEmailRedefinicao(email, usuario.Nome, link)
+
+        return res.json(resposta)
+
+    } catch (error) {
+        console.error('Erro em esqueciSenha:', error)
+        return res.json(resposta)
+    }
+}
+
+async function redefinirSenha(req, res) {
+    const { token, novaSenha, confirmacaoSenha } = req.body
+
+    if (!token || !novaSenha || !confirmacaoSenha) {
+        return res.status(400).json({ error: 'Preencha todos os campos' })
+    }
+
+    if (novaSenha !== confirmacaoSenha) {
+        return res.status(400).json({ error: 'As senhas não coincidem' })
+    }
+
+    const erroSenha = validarForcaSenha(novaSenha)
+
+    if (erroSenha) {
+        return res.status(400).json({ error: erroSenha })
+    }
+
+    let connection
+
+    try {
+        connection = await pool.getConnection()
+        await connection.beginTransaction()
+
+        const [rows] = await connection.query(
+            `SELECT id, Carteira_do_SUS FROM recuperacao_senha
+             WHERE Token_Hash = ? AND Usado_Em IS NULL AND Expira_Em > NOW()
+             FOR UPDATE`,
+            [hashToken(String(token))]
+        )
+
+        if (rows.length === 0) {
+            await connection.rollback()
+            return res.status(400).json({ error: 'Link inválido ou expirado' })
+        }
+
+        const carteira = rows[0].Carteira_do_SUS
+        const senhaHash = await bcrypt.hash(novaSenha, 10)
+
+        await connection.query(
+            'UPDATE Usuario SET Senha = ? WHERE Carteira_do_SUS = ?',
+            [senhaHash, carteira]
+        )
+
+        await connection.query(
+            `UPDATE recuperacao_senha SET Usado_Em = NOW()
+             WHERE Carteira_do_SUS = ? AND Usado_Em IS NULL`,
+            [carteira]
+        )
+
+        await connection.commit()
+
+        return res.json({ message: 'Senha redefinida com sucesso' })
+
+    } catch (error) {
+        if (connection) await connection.rollback()
+        console.error('Erro em redefinirSenha:', error)
+        return res.status(500).json({ error: 'Erro ao redefinir a senha' })
+    } finally {
+        if (connection) connection.release()
+    }
+}
+
 module.exports = {
     register,
-    login
+    login,
+    esqueciSenha,
+    redefinirSenha
 }

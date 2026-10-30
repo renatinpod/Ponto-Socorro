@@ -122,6 +122,10 @@ export default function Login() {
                     </TouchableOpacity>
                     </View>
 
+                    <TouchableOpacity onPress={() => router.push('/esqueci-senha')} activeOpacity={0.7}>
+                        <Text style={styles.footerLink}>Esqueci minha senha</Text>
+                    </TouchableOpacity>
+
                     <TouchableOpacity onPress={() => router.push('/signup')} activeOpacity={0.7}>
                         <Text style={styles.footerLink}>Não tem conta? Cadastre-se</Text>
                     </TouchableOpacity>

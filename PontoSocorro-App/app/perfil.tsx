@@ -26,6 +26,8 @@ const mostrarAlerta = (titulo: string, mensagem: string) => {
     }
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
 const validarSenha = (valor: string) => {
     const temMaiuscula = /[A-Z]/.test(valor)
     const temCaractereEspecial = /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`;']/.test(valor)
@@ -41,6 +43,7 @@ type Perfil = {
     carteiraDoSus: string
     cpf: string
     nome: string
+    email: string | null
     endereco: {
         rua: string
         numero: string
@@ -63,6 +66,7 @@ export default function Perfil() {
     const [salvando, setSalvando] = useState(false)
 
     const [nome, setNome] = useState('')
+    const [email, setEmail] = useState('')
     const [cep, setCep] = useState('')
     const [rua, setRua] = useState('')
     const [numero, setNumero] = useState('')
@@ -83,6 +87,7 @@ export default function Perfil() {
             const response = await api.get('/api/usuario/perfil')
             setDados(response.data)
             setNome(response.data.nome)
+            setEmail(response.data.email || '')
             setCep(response.data.endereco.cep)
             setRua(response.data.endereco.rua)
             setNumero(response.data.endereco.numero)
@@ -120,6 +125,7 @@ export default function Perfil() {
     function iniciarEdicao() {
         if (!dados) return
         setNome(dados.nome)
+        setEmail(dados.email || '')
         setCep(dados.endereco.cep)
         setRua(dados.endereco.rua)
         setNumero(dados.endereco.numero)
@@ -133,7 +139,10 @@ export default function Perfil() {
 
     function cancelarEdicao() {
         setEditando(false)
-        if (dados) setNome(dados.nome)
+        if (dados) {
+            setNome(dados.nome)
+            setEmail(dados.email || '')
+        }
         setNovaSenha('')
         setConfirmarNovaSenha('')
         setSenhaAtual('')
@@ -142,6 +151,11 @@ export default function Perfil() {
     async function salvarEdicao() {
         if (!nome.trim()) {
             mostrarAlerta('Erro', 'O nome não pode ficar em branco')
+            return
+        }
+
+        if (!EMAIL_REGEX.test(email.trim())) {
+            mostrarAlerta('Erro', 'Informe um e-mail válido')
             return
         }
 
@@ -172,6 +186,7 @@ export default function Perfil() {
         try {
             await api.put('/api/usuario/perfil', {
                 nome: nome.trim(),
+                email: email.trim(),
                 cep,
                 rua,
                 numero: numero.trim(),
@@ -246,6 +261,22 @@ export default function Perfil() {
                 <View style={styles.campo}>
                     <Text style={styles.campoLabel}>CNS</Text>
                     <Text style={styles.campoValor}>{dados.carteiraDoSus}</Text>
+                </View>
+
+                <View style={styles.campo}>
+                    <Text style={styles.campoLabel}>E-mail</Text>
+                    {!editando ? (
+                        <Text style={styles.campoValor}>{dados.email || 'Não cadastrado'}</Text>
+                    ) : (
+                        <Input
+                            placeholder="Digite seu e-mail"
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                            value={email}
+                            onChangeText={setEmail}
+                            style={styles.input}
+                        />
+                    )}
                 </View>
 
                 {!editando ? (

@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { router } from 'expo-router'
@@ -28,8 +27,11 @@ const mostrarAlerta = (titulo: string, mensagem: string) => {
     }
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
 export default function Signup() {
     const [nome, setNome] = useState('')
+    const [email, setEmail] = useState('')
     const [cpf, setCpf] = useState('')
     const [carteiraDoSus, setCarteiraDoSus] = useState('')
     const [cep, setCep] = useState('')
@@ -108,6 +110,7 @@ export default function Signup() {
 
     const erros = {
         nome: !nome.trim(),
+        email: !EMAIL_REGEX.test(email.trim()),
         cpf: !validarCPF(cpf),
         cns: !validarCns(carteiraDoSus),
         cep: !cep.trim() || !rua,
@@ -141,6 +144,7 @@ export default function Signup() {
         try {
             await api.post('/api/auth/register', {
                 nome,
+                email: email.trim().toLowerCase(),
                 cpf: cpf.replace(/\D/g, ''),
                 carteiraDoSus: carteiraDoSus.replace(/\D/g, ''),
                 cep: cep.replace(/\D/g, ''),
@@ -204,6 +208,22 @@ export default function Signup() {
                         onChangeText={setNome}
                         style={getEstiloInput(erros.nome)}
                     />
+
+                    <Input
+                        placeholder="Digite seu e-mail"
+                        placeholderTextColor="#7D7D7D"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        value={email}
+                        onChangeText={setEmail}
+                        style={getEstiloInput(erros.email)}
+                    />
+
+                    {mostrarErros && erros.email && email.trim() !== '' && (
+                        <Text style={styles.mensagemCampo}>
+                            Informe um e-mail válido
+                        </Text>
+                    )}
 
                     <Input
                         placeholder="Digite seu CPF"

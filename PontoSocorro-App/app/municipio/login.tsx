@@ -6,7 +6,7 @@ import { mostrarAlerta } from '@/utils/alerta'
 import { useMunicipio } from '@/contexts/MunicipioContext'
 import { router } from 'expo-router'
 import { useEffect, useState } from "react"
-import { ScrollView, StyleSheet, Text, View } from "react-native"
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 
 export default function LoginMunicipio() {
     const [codigoIbge, setCodigoIbge] = useState('')
@@ -85,6 +85,10 @@ export default function LoginMunicipio() {
                         onChangeText={setSenha}
                         style={getEstiloInput(erros.senha)}
                     />
+
+                    <TouchableOpacity onPress={() => router.push('/municipio/esqueci-senha' as any)} activeOpacity={0.7}>
+                        <Text style={styles.footerLink}>Esqueci minha senha</Text>
+                    </TouchableOpacity>
                 </View>
 
                 <Button label="Entrar" onPress={handleLogin} disabled={enviando} style={styles.button} />
@@ -154,6 +158,12 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: '#E74C3C',
         marginBottom: 4,
+    },
+    footerLink: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        marginTop: 6,
+        textAlign: 'center',
     },
     button: {
         width: '100%',

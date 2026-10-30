@@ -4,6 +4,9 @@ const {
     login, listarCatalogo, listarUnidades, obterUnidade,
     criarUnidade, atualizarUnidade, excluirUnidade,
 } = require('../controllers/municipioController')
+const {
+    esqueciSenha, redefinirSenha, alterarSenha,
+} = require('../controllers/municipioSenhaController')
 
 const router = express.Router()
 
@@ -36,8 +39,11 @@ function limitarTentativas({ janelaMs, maximo }) {
 }
 
 router.post('/login', limitarTentativas({ janelaMs: 15 * 60 * 1000, maximo: 10 }), login)
+router.post('/esqueci-senha', limitarTentativas({ janelaMs: 15 * 60 * 1000, maximo: 5 }), esqueciSenha)
+router.post('/redefinir-senha', limitarTentativas({ janelaMs: 15 * 60 * 1000, maximo: 10 }), redefinirSenha)
 
 router.use(autenticarMunicipio)
+router.put('/senha', alterarSenha)
 router.get('/catalogo', listarCatalogo)
 router.get('/unidades', listarUnidades)
 router.get('/unidades/:cnes', obterUnidade)

@@ -218,6 +218,7 @@ export default function PainelMunicipio() {
                         {municipio && larga && (
                             <Text style={styles.topoMunicipio}>{municipio.nome} - {municipio.uf}</Text>
                         )}
+                        <Botao rotulo="Alterar senha" variante="discreto" onPress={() => router.push('/municipio/senha' as any)} />
                         <Botao rotulo="Sair" variante="discreto" onPress={sair} />
                     </View>
                 </View>

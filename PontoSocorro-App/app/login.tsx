@@ -81,7 +81,7 @@ export default function Login() {
                     )}
 
                     <Input
-                        placeholder="Digite seu CPF"
+                        placeholder="CPF ou número do CNS"
                         placeholderTextColor="#7D7D7D"
                         keyboardType="numeric"
                         value={identificador}

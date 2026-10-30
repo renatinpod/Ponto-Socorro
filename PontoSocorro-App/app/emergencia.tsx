@@ -114,7 +114,14 @@ export default function Emergencia() {
 
 const styles = StyleSheet.create({
     tela: { flex: 1, backgroundColor: '#FFFFFF' },
-    conteudo: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
+   conteudo: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+},
     titulo: { color: '#17365D', textAlign: 'center', fontSize: 20, fontWeight: '700', marginTop: 6 },
     alerta: { textAlign: 'center', marginTop: 12, marginBottom: 18, fontSize: 18, color: '#C62828' },
     aviso: { color: '#953838', textAlign: 'center', marginVertical: 10 },

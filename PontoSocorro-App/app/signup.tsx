@@ -455,13 +455,16 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
     },
 
-    scrollContent: {
-        flexGrow: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingVertical: 40,
-        paddingHorizontal: 20,
-    },
+   scrollContent: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+},
 
     logoWrapper: {
         alignItems: 'center',

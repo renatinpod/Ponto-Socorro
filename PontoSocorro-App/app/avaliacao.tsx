@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import api from '@/utils/api'
 import { AppHeader } from '@/components/AppHeader'
+import { NavigationBar } from '@/components/NavigationBar'
 
 type Pergunta = {
     id: string
@@ -204,6 +205,8 @@ export default function Avaliacao() {
                     O Ponto Socorro não substitui uma consulta médica.
                 </Text>
             </ScrollView>
+
+            <NavigationBar />
         </View>
     )
 }
@@ -215,10 +218,13 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-        paddingHorizontal: 24,
-        paddingTop: 18,
-        paddingBottom: 40
-    },
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 40
+},
 
     center: {
         flex: 1,

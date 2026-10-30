@@ -36,6 +36,7 @@ export function NavigationBar({ resultadoCor, pagina }: Props) {
         <View
             style={[
                 styles.barra,
+                styles.barraCentralizada,
                 {
                     paddingBottom: Math.max(insets.bottom, 12) + 8,
                 },
@@ -98,6 +99,12 @@ const styles = StyleSheet.create({
         borderTopWidth: 1,
         borderTopColor: '#E5E5E5',
         paddingTop: 12,
+    },
+
+    barraCentralizada: {
+        width: '100%',
+        maxWidth: 480,
+        alignSelf: 'center',
     },
 
     item: {

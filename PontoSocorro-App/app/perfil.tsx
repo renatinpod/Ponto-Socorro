@@ -354,7 +354,14 @@ const styles = StyleSheet.create({
     centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     textoErro: { fontSize: 16, color: '#E74C3C', paddingHorizontal: 24, textAlign: 'center' },
 
-    scrollContent: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24 },
+   scrollContent: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
+    },
 
     voltar: { marginBottom: 8 },
 

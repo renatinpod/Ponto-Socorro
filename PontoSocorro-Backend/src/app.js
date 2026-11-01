@@ -1,5 +1,8 @@
+
 const express = require('express')
 const cors = require('cors')
+const path = require('path')
+const fs = require('fs')
 
 const authRoutes = require('./routes/authRoutes')
 const enderecoRoutes = require('./routes/enderecoRoutes')
@@ -23,6 +26,19 @@ app.use('/api/avaliacoes', avaliacoesRoutes)
 app.use('/api/estabelecimentos', estabelecimentoRoutes)
 app.use('/api/usuario', usuarioRoutes)
 app.use('/api/municipio', municipioRoutes)
+
+// Disponibiliza a página de redefinição de senha pelo navegador
+const webDir = path.join(__dirname, '..', 'dist')
+const paginaInicial = path.join(webDir, 'index.html')
+
+if (fs.existsSync(paginaInicial)) {
+    app.use(express.static(webDir, { index: false }))
+
+    app.get('/redefinir-senha', (req, res) => {
+        res.set('Cache-Control', 'no-store')
+        res.sendFile(paginaInicial)
+    })
+}
 
 app.use(errorHandler)
 

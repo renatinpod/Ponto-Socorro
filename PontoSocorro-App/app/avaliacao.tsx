@@ -10,6 +10,7 @@ import {
     View
 } from 'react-native'
 import api from '@/utils/api'
+import { criterioParaUsuario } from '@/utils/criteriosAcessiveis'
 import { AppHeader } from '@/components/AppHeader'
 import { NavigationBar } from '@/components/NavigationBar'
 
@@ -32,22 +33,35 @@ type RespostaRegistrada = {
 }
 
 export default function Avaliacao() {
-    const { protocoloId } = useLocalSearchParams<{ protocoloId: string }>()
+    const { protocoloId } = useLocalSearchParams<{
+        protocoloId: string
+    }>()
 
     const [carregando, setCarregando] = useState(true)
-    const [conteudo, setConteudo] = useState<ProtocoloConteudo | null>(null)
-    const [perguntaAtualId, setPerguntaAtualId] = useState<string>('p1')
-    const [respostas, setRespostas] = useState<RespostaRegistrada[]>([])
+    const [conteudo, setConteudo] =
+        useState<ProtocoloConteudo | null>(null)
+    const [perguntaAtualId, setPerguntaAtualId] =
+        useState<string>('p1')
+    const [respostas, setRespostas] =
+        useState<RespostaRegistrada[]>([])
     const [enviando, setEnviando] = useState(false)
 
     useEffect(() => {
         async function carregarProtocolo() {
             try {
-                const response = await api.get(`/api/protocolos/${protocoloId}`)
-                const conteudoParsed: ProtocoloConteudo = JSON.parse(response.data.conteudo)
+                const response = await api.get(
+                    `/api/protocolos/${protocoloId}`
+                )
+
+                const conteudoParsed: ProtocoloConteudo =
+                    JSON.parse(response.data.conteudo)
+
                 setConteudo(conteudoParsed)
             } catch (error) {
-                console.log('Erro ao carregar protocolo:', error)
+                console.log(
+                    'Erro ao carregar protocolo:',
+                    error
+                )
             } finally {
                 setCarregando(false)
             }
@@ -73,14 +87,18 @@ export default function Avaliacao() {
                 resultadoCor
             })
         } catch (error) {
-            console.log('Erro ao salvar avaliação:', error)
+            console.log(
+                'Erro ao salvar avaliação:',
+                error
+            )
         } finally {
             setEnviando(false)
         }
 
         router.replace({
             pathname:
-                resultadoCor === 'vermelho' || resultadoCor === 'laranja'
+                resultadoCor === 'vermelho' ||
+                resultadoCor === 'laranja'
                     ? '/emergencia'
                     : '/recomendacoes',
             params: {
@@ -91,14 +109,18 @@ export default function Avaliacao() {
     }
 
     const responder = (resposta: 'sim' | 'nao') => {
-        if (!perguntaAtual) return
+        if (!perguntaAtual || enviando) return
 
         const novaResposta: RespostaRegistrada = {
             perguntaId: perguntaAtual.id,
             resposta
         }
 
-        const respostasAtualizadas = [...respostas, novaResposta]
+        const respostasAtualizadas = [
+            ...respostas,
+            novaResposta
+        ]
+
         setRespostas(respostasAtualizadas)
 
         const proximo =
@@ -112,7 +134,10 @@ export default function Avaliacao() {
         }
 
         if (proximo.resultado) {
-            finalizarAvaliacao(proximo.resultado, respostasAtualizadas)
+            finalizarAvaliacao(
+                proximo.resultado,
+                respostasAtualizadas
+            )
             return
         }
 
@@ -132,7 +157,10 @@ export default function Avaliacao() {
     if (carregando) {
         return (
             <View style={styles.center}>
-                <ActivityIndicator size="large" color="#4FA6D8" />
+                <ActivityIndicator
+                    size="large"
+                    color="#4FA6D8"
+                />
             </View>
         )
     }
@@ -140,7 +168,9 @@ export default function Avaliacao() {
     if (!conteudo || !perguntaAtual) {
         return (
             <View style={styles.center}>
-                <Text>Não foi possível carregar a avaliação.</Text>
+                <Text>
+                    Não foi possível carregar a avaliação.
+                </Text>
             </View>
         )
     }
@@ -149,7 +179,9 @@ export default function Avaliacao() {
         <View style={styles.background}>
             <AppHeader />
 
-            <ScrollView contentContainerStyle={styles.scrollContent}>
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+            >
                 <TouchableOpacity
                     onPress={handleVoltar}
                     style={styles.backButton}
@@ -168,17 +200,25 @@ export default function Avaliacao() {
                 </Text>
 
                 <View style={styles.criteriosBox}>
-                    {perguntaAtual.criterios.map((criterio, index) => (
-                        <Text key={index} style={styles.criterioText}>
-                            • {criterio}
-                        </Text>
-                    ))}
+                    {perguntaAtual.criterios.map(
+                        (criterio, index) => (
+                            <Text
+                                key={index}
+                                style={styles.criterioText}
+                            >
+                                {'• '}
+                                {criterioParaUsuario(criterio)}
+                            </Text>
+                        )
+                    )}
                 </View>
 
-                {/* BOTÕES SIM E NÃO LADO A LADO */}
                 <View style={styles.botoesContainer}>
                     <TouchableOpacity
-                        style={[styles.button, styles.buttonSim]}
+                        style={[
+                            styles.button,
+                            styles.buttonSim
+                        ]}
                         onPress={() => responder('sim')}
                         disabled={enviando}
                         accessibilityRole="button"
@@ -189,7 +229,10 @@ export default function Avaliacao() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                        style={[styles.button, styles.buttonNao]}
+                        style={[
+                            styles.button,
+                            styles.buttonNao
+                        ]}
                         onPress={() => responder('nao')}
                         disabled={enviando}
                         accessibilityRole="button"
@@ -200,9 +243,9 @@ export default function Avaliacao() {
                     </TouchableOpacity>
                 </View>
 
-                {/* AVISO ABAIXO DOS BOTÕES */}
                 <Text style={styles.aviso}>
-                    O Ponto Socorro não substitui uma consulta médica.
+                    O Ponto Socorro não substitui uma
+                    avaliação médica.
                 </Text>
             </ScrollView>
 
@@ -218,13 +261,13 @@ const styles = StyleSheet.create({
     },
 
     scrollContent: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 18,
-    paddingBottom: 40
-},
+        width: '100%',
+        maxWidth: 480,
+        alignSelf: 'center',
+        paddingHorizontal: 24,
+        paddingTop: 18,
+        paddingBottom: 40
+    },
 
     center: {
         flex: 1,
@@ -267,7 +310,6 @@ const styles = StyleSheet.create({
         lineHeight: 22
     },
 
-    // CONTAINER DOS BOTÕES
     botoesContainer: {
         flexDirection: 'row',
         justifyContent: 'center',
@@ -276,7 +318,6 @@ const styles = StyleSheet.create({
         marginTop: 10
     },
 
-    // ESTILO COMPARTILHADO DOS BOTÕES
     button: {
         flex: 1,
         borderRadius: 20,
@@ -285,12 +326,10 @@ const styles = StyleSheet.create({
         justifyContent: 'center'
     },
 
-    // SIM VERMELHO
     buttonSim: {
         backgroundColor: '#ED2429'
     },
 
-    // NÃO VERDE
     buttonNao: {
         backgroundColor: '#229653'
     },
@@ -301,7 +340,6 @@ const styles = StyleSheet.create({
         fontWeight: '700'
     },
 
-    // AVISO CENTRALIZADO
     aviso: {
         fontSize: 13,
         color: '#666666',

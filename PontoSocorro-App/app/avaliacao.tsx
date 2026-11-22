@@ -121,28 +121,27 @@ export default function Avaliacao() {
         (p) => p.id === perguntaAtualId
     )
 
-    // Salva a avaliação e abre a página correspondente.
-    const finalizarAvaliacao = async (
+    // Envia a avaliação para a auditoria sem atrasar
+    // o encaminhamento do usuário.
+    const finalizarAvaliacao = (
         resultadoCor: string,
         respostasFinais: RespostaRegistrada[]
     ) => {
         setEnviando(true)
 
-        try {
-            await api.post('/api/avaliacoes', {
-                protocoloId,
-                respostas: respostasFinais,
-                resultadoCor,
-            })
-        } catch (error) {
+        void api.post('/api/avaliacoes', {
+            protocoloId,
+            respostas: respostasFinais,
+            resultadoCor,
+        }).catch((error) => {
             console.log(
                 'Erro ao salvar avaliação:',
                 error
             )
-        } finally {
-            setEnviando(false)
-        }
+        })
 
+        // O encaminhamento não depende da gravação
+        // do histórico no banco de dados.
         router.replace({
             pathname:
                 resultadoCor === 'vermelho' ||

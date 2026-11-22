@@ -7,12 +7,13 @@ import {
     StyleSheet,
     Text,
     TouchableOpacity,
-    View
+    View,
 } from 'react-native'
+
 import api from '@/utils/api'
-import { criterioParaUsuario } from '@/utils/criteriosAcessiveis'
 import { AppHeader } from '@/components/AppHeader'
 import { NavigationBar } from '@/components/NavigationBar'
+import { criterioParaUsuario } from '@/utils/criteriosAcessiveis'
 
 type Pergunta = {
     id: string
@@ -32,31 +33,73 @@ type RespostaRegistrada = {
     resposta: 'sim' | 'nao'
 }
 
+// Normaliza os textos para reconhecer nomes com ou sem acento.
+const normalizar = (texto: string) => {
+    return texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+}
+
+// Traduções dos títulos técnicos para linguagem simples.
+// Os nomes originais permanecem no banco de dados.
+const nomesPopulares: Record<string, string> = {
+    'cefaleia': 'Dor de cabeça',
+    'dor abdominal em adulto': 'Dor na barriga (adulto)',
+    'dor abdominal em crianca': 'Dor na barriga (criança)',
+    'dispneia': 'Falta de ar',
+    'dor toracica': 'Dor no peito',
+    'palpitacoes': 'Coração acelerado ou batendo diferente',
+    'sincope': 'Desmaio',
+    'convulsoes': 'Convulsões',
+    'hemorragia': 'Sangramento',
+    'diarreia e vomitos': 'Diarreia e vômitos',
+}
+
+// Altera somente o título exibido na tela.
+const tituloSimplificado = (titulo: string) => {
+    const chave = normalizar(titulo)
+    return nomesPopulares[chave] ?? titulo
+}
+
 export default function Avaliacao() {
-    const { protocoloId } = useLocalSearchParams<{
-        protocoloId: string
-    }>()
+    const { protocoloId } =
+        useLocalSearchParams<{ protocoloId: string }>()
 
     const [carregando, setCarregando] = useState(true)
+
     const [conteudo, setConteudo] =
         useState<ProtocoloConteudo | null>(null)
+
     const [perguntaAtualId, setPerguntaAtualId] =
         useState<string>('p1')
+
     const [respostas, setRespostas] =
         useState<RespostaRegistrada[]>([])
+
     const [enviando, setEnviando] = useState(false)
 
+    // Carrega o protocolo original do backend.
     useEffect(() => {
         async function carregarProtocolo() {
+            setCarregando(true)
+
             try {
                 const response = await api.get(
                     `/api/protocolos/${protocoloId}`
                 )
 
+                const dados = response.data.conteudo
+
                 const conteudoParsed: ProtocoloConteudo =
-                    JSON.parse(response.data.conteudo)
+                    typeof dados === 'string'
+                        ? JSON.parse(dados)
+                        : dados
 
                 setConteudo(conteudoParsed)
+                setPerguntaAtualId('p1')
+                setRespostas([])
             } catch (error) {
                 console.log(
                     'Erro ao carregar protocolo:',
@@ -67,13 +110,18 @@ export default function Avaliacao() {
             }
         }
 
-        carregarProtocolo()
+        if (protocoloId) {
+            carregarProtocolo()
+        } else {
+            setCarregando(false)
+        }
     }, [protocoloId])
 
     const perguntaAtual = conteudo?.perguntas.find(
         (p) => p.id === perguntaAtualId
     )
 
+    // Salva a avaliação e abre a página correspondente.
     const finalizarAvaliacao = async (
         resultadoCor: string,
         respostasFinais: RespostaRegistrada[]
@@ -84,7 +132,7 @@ export default function Avaliacao() {
             await api.post('/api/avaliacoes', {
                 protocoloId,
                 respostas: respostasFinais,
-                resultadoCor
+                resultadoCor,
             })
         } catch (error) {
             console.log(
@@ -103,22 +151,23 @@ export default function Avaliacao() {
                     : '/recomendacoes',
             params: {
                 resultadoCor,
-                sintoma: conteudo?.titulo || ''
-            }
+                sintoma: conteudo?.titulo || '',
+            },
         })
     }
 
+    // Mantém a lógica original das respostas.
     const responder = (resposta: 'sim' | 'nao') => {
         if (!perguntaAtual || enviando) return
 
         const novaResposta: RespostaRegistrada = {
             perguntaId: perguntaAtual.id,
-            resposta
+            resposta,
         }
 
         const respostasAtualizadas = [
             ...respostas,
-            novaResposta
+            novaResposta,
         ]
 
         setRespostas(respostasAtualizadas)
@@ -156,21 +205,33 @@ export default function Avaliacao() {
 
     if (carregando) {
         return (
-            <View style={styles.center}>
-                <ActivityIndicator
-                    size="large"
-                    color="#4FA6D8"
-                />
+            <View style={styles.background}>
+                <AppHeader />
+
+                <View style={styles.center}>
+                    <ActivityIndicator
+                        size="large"
+                        color="#4FA6D8"
+                    />
+                </View>
+
+                <NavigationBar />
             </View>
         )
     }
 
     if (!conteudo || !perguntaAtual) {
         return (
-            <View style={styles.center}>
-                <Text>
-                    Não foi possível carregar a avaliação.
-                </Text>
+            <View style={styles.background}>
+                <AppHeader />
+
+                <View style={styles.center}>
+                    <Text>
+                        Não foi possível carregar a avaliação.
+                    </Text>
+                </View>
+
+                <NavigationBar />
             </View>
         )
     }
@@ -191,14 +252,16 @@ export default function Avaliacao() {
                     </Text>
                 </TouchableOpacity>
 
+                {/* Título traduzido para linguagem simples */}
                 <Text style={styles.subtitle}>
-                    {conteudo.titulo}
+                    {tituloSimplificado(conteudo.titulo)}
                 </Text>
 
                 <Text style={styles.perguntaTexto}>
                     Você apresenta algum dos seguintes sintomas?
                 </Text>
 
+                {/* Critérios simplificados sem alterar a lógica */}
                 <View style={styles.criteriosBox}>
                     {perguntaAtual.criterios.map(
                         (criterio, index) => (
@@ -213,15 +276,11 @@ export default function Avaliacao() {
                     )}
                 </View>
 
-                <View style={styles.botoesContainer}>
+                <View style={styles.botoes}>
                     <TouchableOpacity
-                        style={[
-                            styles.button,
-                            styles.buttonSim
-                        ]}
+                        style={styles.button}
                         onPress={() => responder('sim')}
                         disabled={enviando}
-                        accessibilityRole="button"
                     >
                         <Text style={styles.buttonText}>
                             SIM
@@ -231,11 +290,10 @@ export default function Avaliacao() {
                     <TouchableOpacity
                         style={[
                             styles.button,
-                            styles.buttonNao
+                            styles.buttonNao,
                         ]}
                         onPress={() => responder('nao')}
                         disabled={enviando}
-                        accessibilityRole="button"
                     >
                         <Text style={styles.buttonText}>
                             NÃO
@@ -244,8 +302,7 @@ export default function Avaliacao() {
                 </View>
 
                 <Text style={styles.aviso}>
-                    O Ponto Socorro não substitui uma
-                    avaliação médica.
+                    O Ponto Socorro não substitui uma avaliação médica.
                 </Text>
             </ScrollView>
 
@@ -257,105 +314,89 @@ export default function Avaliacao() {
 const styles = StyleSheet.create({
     background: {
         flex: 1,
-        backgroundColor: '#FFFFFF'
+        backgroundColor: '#FFFFFF',
     },
 
     scrollContent: {
+        flexGrow: 1,
         width: '100%',
         maxWidth: 480,
         alignSelf: 'center',
         paddingHorizontal: 24,
         paddingTop: 18,
-        paddingBottom: 40
+        paddingBottom: 28,
     },
 
     center: {
         flex: 1,
         justifyContent: 'center',
-        alignItems: 'center'
+        alignItems: 'center',
     },
 
     backButton: {
-        marginBottom: 24
+        marginBottom: 24,
     },
 
     backButtonText: {
         fontSize: 18,
         fontWeight: '600',
-        color: '#1B1B1B'
+        color: '#1B1B1B',
     },
 
     subtitle: {
         fontSize: 20,
         fontWeight: '700',
         marginBottom: 20,
-        color: '#1B1B1B'
+        color: '#1B1B1B',
     },
 
     perguntaTexto: {
         fontSize: 17,
         fontWeight: '600',
         marginBottom: 16,
-        color: '#1B1B1B'
+        color: '#1B1B1B',
     },
 
     criteriosBox: {
-        marginBottom: 20
+        marginBottom: 20,
     },
 
     criterioText: {
         fontSize: 16,
         color: '#333333',
         marginBottom: 8,
-        lineHeight: 22
+        lineHeight: 22,
     },
 
-    botoesContainer: {
+    botoes: {
         flexDirection: 'row',
         justifyContent: 'center',
         gap: 12,
-        width: '100%',
-        marginTop: 10
     },
 
     button: {
-        flex: 1,
+        backgroundColor: '#E8262A',
         borderRadius: 20,
         paddingVertical: 14,
         alignItems: 'center',
-        justifyContent: 'center'
-    },
-
-    buttonSim: {
-        backgroundColor: '#ED2429'
+        flex: 1,
+        maxWidth: 150,
     },
 
     buttonNao: {
-        backgroundColor: '#229653'
+        backgroundColor: '#219653',
     },
 
     buttonText: {
         color: '#FFFFFF',
         fontSize: 16,
-        fontWeight: '700'
+        fontWeight: '700',
     },
 
     aviso: {
         fontSize: 13,
-        color: '#666666',
-        textAlign: 'center',
+        color: '#4D4D4D',
         marginTop: 20,
-        marginBottom: 20
+        textAlign: 'center',
     },
-
-    logoWrapper: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 20
-    },
-
-    logoIcon: {
-        width: 280,
-        height: 260
-    }
 })

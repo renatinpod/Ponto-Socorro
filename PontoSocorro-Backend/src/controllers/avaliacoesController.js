@@ -1,4 +1,7 @@
+
 const pool = require('../config/db')
+const crypto = require('node:crypto')
+const { validarAvaliacao } = require('../services/validarAvaliacao')
 
 async function criarAvaliacao(req, res, next) {
     const { protocoloId, respostas, resultadoCor } = req.body
@@ -9,12 +12,21 @@ async function criarAvaliacao(req, res, next) {
         !Array.isArray(respostas) ||
         respostas.length === 0 ||
         !['vermelho', 'laranja', 'amarelo', 'verde', 'azul'].includes(resultadoCor) ||
-        respostas.some((item) =>
-            typeof item?.perguntaId !== 'string' ||
-            !['sim', 'nao'].includes(item?.resposta)
+        respostas.some(item =>
+            !item ||
+            typeof item.perguntaId !== 'string' ||
+            !['sim', 'nao'].includes(item.resposta)
         )
     ) {
-        return res.status(400).json({ error: 'Dados da avaliação inválidos' })
+        return res.status(400).json({
+            error: 'Dados da avaliação inválidos'
+        })
+    }
+
+    if (!carteiraSus) {
+        return res.status(401).json({
+            error: 'É necessário estar autenticado para registrar a avaliação'
+        })
     }
 
     let conexao
@@ -23,11 +35,64 @@ async function criarAvaliacao(req, res, next) {
         conexao = await pool.getConnection()
         await conexao.beginTransaction()
 
+        const [protocolos] = await conexao.query(
+            `SELECT id, conteudo
+             FROM protocolos_triagem
+             WHERE id = ?`,
+            [protocoloId]
+        )
+
+        if (protocolos.length === 0) {
+            await conexao.rollback()
+            return res.status(404).json({
+                error: 'Protocolo não encontrado'
+            })
+        }
+
+        const conteudo = protocolos[0].conteudo
+        let validacao
+
+        try {
+            validacao = validarAvaliacao(
+                conteudo,
+                respostas,
+                resultadoCor
+            )
+        } catch (erro) {
+            await conexao.rollback()
+            return res.status(400).json({
+                error: 'Respostas incompatíveis com o protocolo'
+            })
+        }
+
+        const snapshot = typeof conteudo === 'string'
+            ? conteudo
+            : JSON.stringify(conteudo)
+
+        const versaoProtocolo = crypto
+            .createHash('sha256')
+            .update(snapshot)
+            .digest('hex')
+
         const [result] = await conexao.query(
             `INSERT INTO avaliacoes
-             (Usuario_Carteira_do_SUS, protocolo_id, resultado_cor)
-             VALUES (?, ?, ?)`,
-            [carteiraSus, protocoloId, resultadoCor]
+             (
+                Usuario_Carteira_do_SUS,
+                protocolo_id,
+                resultado_cor,
+                versao_protocolo,
+                protocolo_snapshot,
+                encaminhamento
+             )
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                carteiraSus,
+                protocoloId,
+                validacao.resultadoCor,
+                versaoProtocolo,
+                snapshot,
+                validacao.encaminhamento
+            ]
         )
 
         const idAvaliacao = result.insertId
@@ -37,15 +102,32 @@ async function criarAvaliacao(req, res, next) {
                 `INSERT INTO avaliacao_respostas
                  (idAvaliacao, pergunta_id, resposta, ordem)
                  VALUES (?, ?, ?, ?)`,
-                [idAvaliacao, respostas[i].perguntaId, respostas[i].resposta, i + 1]
+                [
+                    idAvaliacao,
+                    respostas[i].perguntaId,
+                    respostas[i].resposta,
+                    i + 1
+                ]
             )
         }
 
         await conexao.commit()
-        res.status(201).json({ idAvaliacao, resultadoCor })
-    } catch (error) {
-        if (conexao) await conexao.rollback()
-        next(error)
+
+        return res.status(201).json({
+            idAvaliacao,
+            resultadoCor: validacao.resultadoCor,
+            encaminhamento: validacao.encaminhamento,
+            versaoProtocolo
+        })
+    } catch (erro) {
+        if (conexao) {
+            try {
+                await conexao.rollback()
+            } catch (rollbackErro) {
+                console.error('Erro no rollback:', rollbackErro)
+            }
+        }
+        return next(erro)
     } finally {
         if (conexao) conexao.release()
     }

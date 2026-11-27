@@ -170,6 +170,17 @@ export default function Emergencia() {
                     EMERGÊNCIA
                 </Text>
 
+                <TouchableOpacity
+                                style={styles.botao}
+                                onPress={() =>
+                                    Linking.openURL('tel:192')
+                                }
+                            >
+                                <Text style={styles.botaoTexto}>
+                                    Acionar SAMU 192
+                                </Text>
+                            </TouchableOpacity>
+
                 {carregando ? (
                     <ActivityIndicator
                         size="large"
@@ -236,16 +247,7 @@ export default function Emergencia() {
                         )}
 
                         <View style={styles.acoes}>
-                            <TouchableOpacity
-                                style={styles.botao}
-                                onPress={() =>
-                                    Linking.openURL('tel:192')
-                                }
-                            >
-                                <Text style={styles.botaoTexto}>
-                                    Acionar SAMU 192
-                                </Text>
-                            </TouchableOpacity>
+                            
 
                             <TouchableOpacity
                                 style={styles.botao}
@@ -371,3 +373,4 @@ const styles = StyleSheet.create({
         fontWeight: '700'
     },
 })
+

@@ -4,6 +4,7 @@ import { Link, router, useLocalSearchParams } from 'expo-router'
 import * as Location from 'expo-location'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import api from '@/utils/api'
 import { AppHeader } from '@/components/AppHeader'
 import { NavigationBar } from '@/components/NavigationBar'
@@ -100,6 +101,14 @@ export default function Recomendacoes() {
 
             // Identifica se o usuário possui uma sessão válida.
             try {
+                const token = await AsyncStorage.getItem(
+                    '@pontosocorro:token'
+                )
+
+                if (!token) {
+                    throw new Error('Usuario anonimo')
+                }
+
                 const resposta = await api.get<{
                     endereco: object | null
                 }>('/api/usuario/perfil')
@@ -575,3 +584,4 @@ const styles = StyleSheet.create({
         lineHeight: 23
     },
 })
+

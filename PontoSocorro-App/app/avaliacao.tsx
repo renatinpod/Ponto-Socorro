@@ -1,6 +1,6 @@
 
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import {
     ActivityIndicator,
     ScrollView,
@@ -14,6 +14,7 @@ import api from '@/utils/api'
 import { AppHeader } from '@/components/AppHeader'
 import { NavigationBar } from '@/components/NavigationBar'
 import { criterioParaUsuario } from '@/utils/criteriosAcessiveis'
+import { iniciarAuditoria } from '@/utils/auditoria'
 
 type Pergunta = {
     id: string
@@ -80,6 +81,8 @@ export default function Avaliacao() {
 
     const [enviando, setEnviando] = useState(false)
 
+    const finalizandoRef = useRef(false)
+
     // Carrega o protocolo original do backend.
     useEffect(() => {
         async function carregarProtocolo() {
@@ -100,6 +103,9 @@ export default function Avaliacao() {
                 setConteudo(conteudoParsed)
                 setPerguntaAtualId('p1')
                 setRespostas([])
+                setEnviando(false)
+                finalizandoRef.current = false
+
             } catch (error) {
                 console.log(
                     'Erro ao carregar protocolo:',
@@ -121,27 +127,35 @@ export default function Avaliacao() {
         (p) => p.id === perguntaAtualId
     )
 
-    // Envia a avaliação para a auditoria sem atrasar
-    // o encaminhamento do usuário.
+    // Registra a avaliação de usuários logados e anônimos.
+    // O encaminhamento não depende da conclusão da gravação.
     const finalizarAvaliacao = (
         resultadoCor: string,
         respostasFinais: RespostaRegistrada[]
     ) => {
+        if (finalizandoRef.current) return
+
+        finalizandoRef.current = true
         setEnviando(true)
 
-        void api.post('/api/avaliacoes', {
-            protocoloId,
-            respostas: respostasFinais,
-            resultadoCor,
-        }).catch((error) => {
-            console.log(
-                'Erro ao salvar avaliação:',
-                error
-            )
-        })
+        let chaveAuditoria = ''
 
-        // O encaminhamento não depende da gravação
-        // do histórico no banco de dados.
+        try {
+            if (protocoloId) {
+                chaveAuditoria = iniciarAuditoria(
+                    protocoloId,
+                    respostasFinais,
+                    resultadoCor
+                )
+            }
+        } catch {
+            console.warn(
+                'Não foi possível iniciar a auditoria.'
+            )
+        }
+
+        // Envia somente a chave temporária para a próxima tela.
+        // O token de segurança permanece na memória do aplicativo.
         router.replace({
             pathname:
                 resultadoCor === 'vermelho' ||
@@ -151,13 +165,18 @@ export default function Avaliacao() {
             params: {
                 resultadoCor,
                 sintoma: conteudo?.titulo || '',
+                chaveAuditoria,
             },
         })
     }
 
     // Mantém a lógica original das respostas.
     const responder = (resposta: 'sim' | 'nao') => {
-        if (!perguntaAtual || enviando) return
+        if (
+            !perguntaAtual ||
+            enviando ||
+            finalizandoRef.current
+        ) return
 
         const novaResposta: RespostaRegistrada = {
             perguntaId: perguntaAtual.id,

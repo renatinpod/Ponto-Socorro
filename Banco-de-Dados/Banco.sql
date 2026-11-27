@@ -43,6 +43,7 @@ CREATE TABLE Municipio (
 );
 
 
+
 CREATE TABLE recuperacao_senha (
     id INT AUTO_INCREMENT PRIMARY KEY,
     Carteira_do_SUS VARCHAR(15) NOT NULL,
@@ -50,8 +51,15 @@ CREATE TABLE recuperacao_senha (
     Criado_Em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     Expira_Em DATETIME NOT NULL,
     Usado_Em DATETIME NULL,
+
     INDEX idx_token (Token_Hash),
-    INDEX idx_usuario (Carteira_do_SUS)
+    INDEX idx_usuario (Carteira_do_SUS),
+
+    CONSTRAINT fk_recuperacao_usuario
+        FOREIGN KEY (Carteira_do_SUS)
+        REFERENCES Usuario(Carteira_do_SUS)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
 );
 
 CREATE TABLE recuperacao_senha_municipio (

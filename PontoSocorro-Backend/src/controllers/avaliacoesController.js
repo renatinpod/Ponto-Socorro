@@ -271,10 +271,10 @@ async function registrarRecomendacoes(req, res, next) {
 
             const estabelecimento = estabelecimentos[0]
 
-            const tipoEsperado =
+                const tipoEsperado =
                 avaliacao.encaminhamento === 'emergencia'
                     ? 'hospital'
-                    : 'ubs'
+                    : 'unidade básica de saúde'
 
             const tipoUnidade = String(estabelecimento.Tipo)
                 .trim()

@@ -140,18 +140,27 @@ CREATE TABLE protocolos_triagem (
     conteudo LONGTEXT NOT NULL
 );
 
+
 CREATE TABLE avaliacoes (
     idAvaliacao INT AUTO_INCREMENT PRIMARY KEY,
     Usuario_Carteira_do_SUS VARCHAR(15) NULL,
     protocolo_id VARCHAR(50) NOT NULL,
     resultado_cor ENUM('vermelho', 'laranja', 'amarelo', 'verde', 'azul') NOT NULL,
     data_hora DATETIME DEFAULT CURRENT_TIMESTAMP,
+    versao_protocolo CHAR(64) DEFAULT NULL,
+    protocolo_snapshot LONGTEXT DEFAULT NULL,
+    encaminhamento VARCHAR(30) DEFAULT NULL,
+    token_recomendacao_hash CHAR(64) DEFAULT NULL,
+
     CONSTRAINT fk_avaliacao_usuario
-        FOREIGN KEY (Usuario_Carteira_do_SUS) REFERENCES Usuario(Carteira_do_SUS)
+        FOREIGN KEY (Usuario_Carteira_do_SUS)
+        REFERENCES Usuario(Carteira_do_SUS)
         ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_avaliacao_protocolo
-        FOREIGN KEY (protocolo_id) REFERENCES protocolos_triagem(id)
-        ON DELETE CASCADE ON UPDATE CASCADE
+
+    CONSTRAINT fk_avaliacao_protocolo_auditoria
+        FOREIGN KEY (protocolo_id)
+        REFERENCES protocolos_triagem(id)
+        ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
 CREATE TABLE avaliacao_respostas (
@@ -160,10 +169,41 @@ CREATE TABLE avaliacao_respostas (
     pergunta_id VARCHAR(50) NOT NULL,
     resposta ENUM('sim', 'nao') NOT NULL,
     ordem INT NOT NULL,
+
     CONSTRAINT fk_resposta_avaliacao
-        FOREIGN KEY (idAvaliacao) REFERENCES avaliacoes(idAvaliacao)
+        FOREIGN KEY (idAvaliacao)
+        REFERENCES avaliacoes(idAvaliacao)
         ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+CREATE TABLE avaliacao_recomendacoes (
+    idRecomendacao INT AUTO_INCREMENT PRIMARY KEY,
+    idAvaliacao INT NOT NULL,
+    unidade_cnes CHAR(7) NOT NULL,
+    unidade_nome VARCHAR(100) NOT NULL,
+
+    criterio_recomendacao ENUM(
+        'localizacao_atual',
+        'referencia_residencial',
+        'encaminhamento_hospitalar'
+    ) NOT NULL,
+
+    data_hora DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_recomendacao_avaliacao
+        FOREIGN KEY (idAvaliacao)
+        REFERENCES avaliacoes(idAvaliacao)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+
+    CONSTRAINT uq_avaliacao_recomendacao
+        UNIQUE (
+            idAvaliacao,
+            unidade_cnes,
+            criterio_recomendacao
+        )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 
 INSERT INTO servicos (nome_servico) VALUES 
 ('Atendimento Urologia'),

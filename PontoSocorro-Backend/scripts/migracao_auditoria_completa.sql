@@ -1,12 +1,17 @@
 
--- Migracao complementar da auditoria do PontoSocorro
+-- Migracao complementar da auditoria do PontoSocorro.
 -- Aplicar depois da migracao de auditoria anterior.
 
--- Permite registrar avaliacoes de usuarios anonimos.
+-- Permite avaliacoes anonimas.
 ALTER TABLE avaliacoes
     MODIFY COLUMN Usuario_Carteira_do_SUS VARCHAR(15) NULL;
 
--- Armazena as unidades recomendadas em cada avaliacao.
+-- Permite vincular recomendacoes de maneira segura.
+-- Armazena somente o hash do token.
+ALTER TABLE avaliacoes
+    ADD COLUMN token_recomendacao_hash CHAR(64) DEFAULT NULL;
+
+-- Armazena as unidades recomendadas.
 CREATE TABLE IF NOT EXISTS avaliacao_recomendacoes (
     idRecomendacao INT AUTO_INCREMENT PRIMARY KEY,
 

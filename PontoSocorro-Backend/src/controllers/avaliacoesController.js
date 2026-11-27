@@ -5,6 +5,8 @@ const { validarAvaliacao } = require('../services/validarAvaliacao')
 
 async function criarAvaliacao(req, res, next) {
     const { protocoloId, respostas, resultadoCor } = req.body
+
+    // Usuários anônimos não possuem identificação pelo SUS.
     const carteiraSus = req.usuario?.carteiraDoSus ?? null
 
     if (
@@ -20,12 +22,6 @@ async function criarAvaliacao(req, res, next) {
     ) {
         return res.status(400).json({
             error: 'Dados da avaliação inválidos'
-        })
-    }
-
-    if (!carteiraSus) {
-        return res.status(401).json({
-            error: 'É necessário estar autenticado para registrar a avaliação'
         })
     }
 
@@ -74,6 +70,7 @@ async function criarAvaliacao(req, res, next) {
             .update(snapshot)
             .digest('hex')
 
+        // Registra avaliações com ou sem identificação.
         const [result] = await conexao.query(
             `INSERT INTO avaliacoes
              (
@@ -97,6 +94,7 @@ async function criarAvaliacao(req, res, next) {
 
         const idAvaliacao = result.insertId
 
+        // Armazena todas as respostas na ordem apresentada.
         for (let i = 0; i < respostas.length; i++) {
             await conexao.query(
                 `INSERT INTO avaliacao_respostas
@@ -119,6 +117,7 @@ async function criarAvaliacao(req, res, next) {
             encaminhamento: validacao.encaminhamento,
             versaoProtocolo
         })
+
     } catch (erro) {
         if (conexao) {
             try {
@@ -127,7 +126,9 @@ async function criarAvaliacao(req, res, next) {
                 console.error('Erro no rollback:', rollbackErro)
             }
         }
+
         return next(erro)
+
     } finally {
         if (conexao) conexao.release()
     }

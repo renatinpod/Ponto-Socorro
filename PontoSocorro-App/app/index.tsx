@@ -214,7 +214,7 @@ export default function Index() {
                     />
 
                     <TextInput
-                        placeholder="Ex: dor de cabeça, febre, tontura..."
+                        placeholder="Ex: dor de cabeça, dor de ouvido, dor dentária..."
                         placeholderTextColor="#9A9A9A"
                         value={busca}
                         onChangeText={buscar}

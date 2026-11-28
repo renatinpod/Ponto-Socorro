@@ -3,67 +3,153 @@ const pool = require('../config/db')
 
 async function obterRota(req, res, next) {
     try {
-        const latitude = Number(req.query.origemLatitude)
-        const longitude = Number(req.query.origemLongitude)
-        if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-            Math.abs(latitude) > 90 || Math.abs(longitude) > 180 ||
-            req.query.origemLatitude === undefined || req.query.origemLongitude === undefined) {
-            return res.status(400).json({ error: 'Coordenadas de origem inválidas' })
+        const { cnes } = req.params
+
+        const origemLatitude = req.query.origemLatitude
+        const origemLongitude = req.query.origemLongitude
+
+        const latitude = Number(origemLatitude)
+        const longitude = Number(origemLongitude)
+
+        if (
+            origemLatitude == null ||
+            origemLongitude == null ||
+            String(origemLatitude).trim() === '' ||
+            String(origemLongitude).trim() === '' ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            Math.abs(latitude) > 90 ||
+            Math.abs(longitude) > 180
+        ) {
+            return res.status(400).json({
+                error: 'Coordenadas de origem invalidas'
+            })
         }
 
         const [unidades] = await pool.query(
-            'SELECT Latitude, Longitude FROM Estabelecimento_de_saude WHERE CNES = ?',
-            [req.params.cnes]
+            `SELECT Latitude, Longitude
+             FROM Estabelecimento_de_saude
+             WHERE CNES = ?`,
+            [cnes]
         )
-        if (!unidades.length) return res.status(404).json({ error: 'Unidade não encontrada' })
-        const destino = unidades[0]
-        if (destino.Latitude == null || destino.Longitude == null) {
-            return res.status(422).json({ error: 'Unidade sem coordenadas cadastradas' })
-        }
 
-        const base = process.env.OSRM_URL
-        if (!base) return res.status(503).json({ error: 'Servidor de rotas não configurado' })
-        let endpoint
-        try {
-            const url = new URL(base)
-            if (!['http:', 'https:'].includes(url.protocol) || url.hostname === 'router.project-osrm.org') {
-                throw new Error('Endereço de serviço não permitido')
-            }
-            endpoint = `${url.toString().replace(/\/$/, '')}/route/v1/driving/${longitude},${latitude};${destino.Longitude},${destino.Latitude}`
-        } catch {
-            return res.status(503).json({ error: 'Configure uma instância de rotas própria ou contratada' })
-        }
-
-        let resposta
-        try {
-            resposta = await axios.get(endpoint, {
-                timeout: 8000,
-                params: { overview: 'full', geometries: 'geojson', steps: 'false' },
+        if (!unidades.length) {
+            return res.status(404).json({
+                error: 'Unidade de saude nao encontrada'
             })
-        } catch {
-            return res.status(502).json({ error: 'Falha ao consultar o servidor de rotas' })
         }
-        const rota = resposta.data?.routes?.[0]
-        const pontos = rota?.geometry?.coordinates
-        if (resposta.data?.code !== 'Ok' || !Array.isArray(pontos) || pontos.length < 2) {
-            return res.status(404).json({ error: 'Trajeto pelas ruas não encontrado' })
+
+        const destino = unidades[0]
+
+        const destinoLatitude = Number(destino.Latitude)
+        const destinoLongitude = Number(destino.Longitude)
+
+        if (
+            destino.Latitude == null ||
+            destino.Longitude == null ||
+            !Number.isFinite(destinoLatitude) ||
+            !Number.isFinite(destinoLongitude) ||
+            Math.abs(destinoLatitude) > 90 ||
+            Math.abs(destinoLongitude) > 180
+        ) {
+            return res.status(422).json({
+                error: 'Unidade sem coordenadas validas'
+            })
         }
-        if (!Number.isFinite(rota.distance) || !Number.isFinite(rota.duration) ||
-            rota.distance < 0 || rota.duration < 0 ||
-            pontos.some((p) => !Array.isArray(p) || p.length < 2)) {
-            return res.status(502).json({ error: 'Resposta de rota inválida' })
+
+        const chave = process.env.GEOAPIFY_KEY?.trim()
+
+        if (!chave) {
+            return res.status(503).json({
+                error: 'Servico de rotas nao configurado'
+            })
         }
-        const coordenadas = pontos.map(([lon, lat]) => ({ latitude: lat, longitude: lon }))
-        if (coordenadas.some((p) => !Number.isFinite(p.latitude) || !Number.isFinite(p.longitude))) {
-            return res.status(502).json({ error: 'Resposta de rota inválida' })
+
+        let dados
+
+        try {
+            const resposta = await axios.get(
+                'https://api.geoapify.com/v1/routing',
+                {
+                    params: {
+                        waypoints:
+                            `${latitude},${longitude}|` +
+                            `${destinoLatitude},${destinoLongitude}`,
+                        mode: 'drive',
+                        units: 'metric',
+                        format: 'geojson',
+                        apiKey: chave
+                    },
+                    timeout: 8000
+                }
+            )
+
+            dados = resposta.data
+
+        } catch (erro) {
+            return res.status(502).json({
+                error: 'Servico de rotas temporariamente indisponivel'
+            })
         }
+
+        const rota = dados.features?.[0]
+
+        if (!rota) {
+            return res.status(404).json({
+                error: 'Nenhuma rota encontrada'
+            })
+        }
+
+        const geometria = rota.geometry
+
+        let pontos
+
+        if (geometria?.type === 'MultiLineString') {
+            pontos = geometria.coordinates.flat()
+        } else if (geometria?.type === 'LineString') {
+            pontos = geometria.coordinates
+        } else {
+            return res.status(502).json({
+                error: 'Geometria da rota invalida'
+            })
+        }
+
+        const distancia = rota.properties?.distance
+        const duracao = rota.properties?.time
+
+        if (
+            !Number.isFinite(distancia) ||
+            !Number.isFinite(duracao) ||
+            distancia < 0 ||
+            duracao < 0 ||
+            !Array.isArray(pontos) ||
+            pontos.length < 2 ||
+            !pontos.every(p =>
+                Array.isArray(p) &&
+                Number.isFinite(p[0]) &&
+                Number.isFinite(p[1]) &&
+                Math.abs(p[0]) <= 180 &&
+                Math.abs(p[1]) <= 90
+            )
+        ) {
+            return res.status(502).json({
+                error: 'Dados da rota invalidos'
+            })
+        }
+
+        const coordenadas = pontos.map(p => ({
+            latitude: p[1],
+            longitude: p[0]
+        }))
+
         return res.json({
             coordenadas,
-            distanciaKm: Math.round(rota.distance / 100) / 10,
-            duracaoMin: Math.ceil(rota.duration / 60),
+            distanciaKm: Math.round(distancia / 100) / 10,
+            duracaoMin: Math.ceil(duracao / 60)
         })
-    } catch (error) {
-        next(error)
+
+    } catch (erro) {
+        next(erro)
     }
 }
 

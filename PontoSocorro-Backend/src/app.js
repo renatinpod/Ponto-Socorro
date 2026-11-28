@@ -1,4 +1,3 @@
-
 const express = require('express')
 const cors = require('cors')
 const path = require('path')
@@ -33,6 +32,11 @@ const paginaInicial = path.join(webDir, 'index.html')
 
 if (fs.existsSync(paginaInicial)) {
     app.use(express.static(webDir, { index: false }))
+
+    app.get('/', (req, res) => {
+        res.set('Cache-Control', 'no-store')
+        res.sendFile(paginaInicial)
+    })
 
     app.get('/redefinir-senha', (req, res) => {
         res.set('Cache-Control', 'no-store')

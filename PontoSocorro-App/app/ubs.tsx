@@ -32,7 +32,11 @@ type Estabelecimento = {
     equipamentos: string[]
 }
 
-type Rota = { coordenadas: Coordenadas[]; distanciaKm: number; duracaoMin: number }
+type Rota = {
+    coordenadas: Coordenadas[]
+    distanciaKm: number
+    duracaoMin: number
+}
 
 function corrigirTexto(texto: string): string {
     if (!texto) return ''
@@ -56,13 +60,14 @@ function corrigirDados(dados: Estabelecimento): Estabelecimento {
             rua: corrigirTexto(dados.endereco.rua),
             bairro: corrigirTexto(dados.endereco.bairro),
             municipio: corrigirTexto(dados.endereco.municipio),
-            complemento: dados.endereco.complemento ? corrigirTexto(dados.endereco.complemento) : null,
+            complemento: dados.endereco.complemento
+                ? corrigirTexto(dados.endereco.complemento)
+                : null,
         },
         servicos: dados.servicos.map(corrigirTexto),
         equipamentos: dados.equipamentos.map(corrigirTexto),
     }
 }
-
 
 function iconeServico(nome: string) {
     const texto = nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -107,10 +112,11 @@ function iconeEquipamento(nome: string) {
     return 'hardware-chip-outline' as const
 }
 
-
 export default function Ubs() {
     const { cnes, origem, resultadoCor } = useLocalSearchParams<{
-        cnes: string; origem?: string; resultadoCor?: string
+        cnes: string
+        origem?: string
+        resultadoCor?: string
     }>()
 
     const [dados, setDados] = useState<Estabelecimento | null>(null)
@@ -135,7 +141,7 @@ export default function Ubs() {
             try {
                 const response = await api.get(`/api/estabelecimentos/${cnes}`)
                 setDados(corrigirDados(response.data))
-            } catch (error) {
+            } catch {
                 setErro('Não foi possível carregar as informações da unidade')
             } finally {
                 setCarregando(false)
@@ -147,15 +153,21 @@ export default function Ubs() {
 
     useEffect(() => {
         let ativo = true
+
         async function localizarOrigem() {
             setLocalizando(true)
             setAvisoMapa('')
             setRota(null)
+
             if (origemEscolhida === 'atual') {
                 try {
                     const permissao = await Location.requestForegroundPermissionsAsync()
                     if (!permissao.granted) throw new Error('Permissão negada')
-                    const posicao = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+
+                    const posicao = await Location.getCurrentPositionAsync({
+                        accuracy: Location.Accuracy.Balanced,
+                    })
+
                     if (ativo) setPosicaoAtual(posicao.coords)
                 } catch {
                     if (ativo) {
@@ -166,21 +178,32 @@ export default function Ubs() {
             } else {
                 try {
                     const perfil = await api.get<{ endereco: Endereco }>('/api/usuario/perfil')
+
                     if (ativo) setEnderecoCasa(perfil.data.endereco)
+
                     let coordenadas: Coordenadas | null = null
+
                     try {
                         const resposta = await api.get<Coordenadas>('/api/usuario/perfil/coordenadas')
                         coordenadas = resposta.data
                     } catch {
                         const permissao = await Location.requestForegroundPermissionsAsync()
+
                         if (permissao.granted) {
-                            const locais = await Location.geocodeAsync(enderecoCompleto(perfil.data.endereco))
+                            const locais = await Location.geocodeAsync(
+                                enderecoCompleto(perfil.data.endereco)
+                            )
+
                             if (locais[0]) coordenadas = locais[0]
                         }
                     }
+
                     if (ativo) {
                         setPosicaoCasa(coordenadas)
-                        if (!coordenadas) setAvisoMapa('Não foi possível localizar a residência no mapa. A rota ainda pode ser aberta pelo endereço.')
+
+                        if (!coordenadas) {
+                            setAvisoMapa('Não foi possível localizar a residência no mapa. A rota ainda pode ser aberta pelo endereço.')
+                        }
                     }
                 } catch {
                     if (ativo) {
@@ -189,10 +212,15 @@ export default function Ubs() {
                     }
                 }
             }
+
             if (ativo) setLocalizando(false)
         }
+
         localizarOrigem()
-        return () => { ativo = false }
+
+        return () => {
+            ativo = false
+        }
     }, [origemEscolhida])
 
     const pontoOrigem = origemEscolhida === 'atual' ? posicaoAtual : posicaoCasa
@@ -201,6 +229,11 @@ export default function Ubs() {
     useEffect(() => {
         let ativo = true
         setRota(null)
+
+        // A versão web exibe uma prévia da unidade.
+        // O trajeto completo pode ser aberto no Google Maps.
+        if (Platform.OS === 'web') return
+
         if (dados && pontoOrigem && destino) {
             api.get<Rota>(`/api/estabelecimentos/${dados.cnes}/rota`, {
                 params: {
@@ -210,10 +243,14 @@ export default function Ubs() {
             }).then((resposta) => {
                 if (ativo) setRota(resposta.data)
             }).catch(() => {
-                // Sem OSRM configurado, mostramos só a linha reta de referência.
+                // Se o serviço de rotas estiver indisponível,
+                // mostramos somente a linha reta de referência.
             })
         }
-        return () => { ativo = false }
+
+        return () => {
+            ativo = false
+        }
     }, [dados, destino, pontoOrigem])
 
     function ligar() {
@@ -224,19 +261,28 @@ export default function Ubs() {
 
     async function abrirRota() {
         if (!dados) return
+
         const pontoDestino = dados.coordenadas
+
         const destinoMapa = pontoDestino
             ? `${pontoDestino.latitude},${pontoDestino.longitude}`
             : enderecoCompleto(dados.endereco)
+
         const ponto = origemEscolhida === 'atual' ? posicaoAtual : posicaoCasa
+
         const origemMapa = ponto
             ? `${ponto.latitude},${ponto.longitude}`
             : origemEscolhida === 'casa' && enderecoCasa
-                ? enderecoCompleto(enderecoCasa) : undefined
+                ? enderecoCompleto(enderecoCasa)
+                : undefined
+
         try {
             await Linking.openURL(urlDaRota(destinoMapa, origemMapa))
         } catch {
-            Alert.alert('Não foi possível abrir o mapa', 'Confira se o Google Maps ou um navegador está instalado.')
+            Alert.alert(
+                'Não foi possível abrir o mapa',
+                'Confira se o Google Maps ou um navegador está instalado.'
+            )
         }
     }
 
@@ -251,23 +297,38 @@ export default function Ubs() {
     if (erro || !dados) {
         return (
             <View style={styles.centro}>
-                <Text style={styles.textoErro}>{erro || 'Unidade não encontrada'}</Text>
+                <Text style={styles.textoErro}>
+                    {erro || 'Unidade não encontrada'}
+                </Text>
             </View>
         )
     }
 
-    const pontosVisiveis = rota?.coordenadas?.length ? rota.coordenadas
-        : [dados.coordenadas, pontoOrigem].filter((p): p is Coordenadas => !!p)
+    const pontosVisiveis = rota?.coordenadas?.length
+        ? rota.coordenadas
+        : [dados.coordenadas, pontoOrigem].filter(
+            (p): p is Coordenadas => !!p
+        )
+
     const limites = pontosVisiveis.reduce((acc, ponto) => ({
         latitudeMin: Math.min(acc.latitudeMin, ponto.latitude),
         latitudeMax: Math.max(acc.latitudeMax, ponto.latitude),
         longitudeMin: Math.min(acc.longitudeMin, ponto.longitude),
         longitudeMax: Math.max(acc.longitudeMax, ponto.longitude),
     }), {
-        latitudeMin: Infinity, latitudeMax: -Infinity,
-        longitudeMin: Infinity, longitudeMax: -Infinity,
+        latitudeMin: Infinity,
+        latitudeMax: -Infinity,
+        longitudeMin: Infinity,
+        longitudeMax: -Infinity,
     })
-    const { latitudeMin, latitudeMax, longitudeMin, longitudeMax } = limites
+
+    const {
+        latitudeMin,
+        latitudeMax,
+        longitudeMin,
+        longitudeMax,
+    } = limites
+
     const regiao = pontosVisiveis.length ? {
         latitude: (latitudeMin + latitudeMax) / 2,
         longitude: (longitudeMin + longitudeMax) / 2,
@@ -278,118 +339,285 @@ export default function Ubs() {
     return (
         <View style={styles.container}>
             <AppHeader voltar />
-            <ScrollView contentContainerStyle={styles.conteudo}>
-            <Text style={styles.tituloPagina}>Informações da Unidade</Text>
 
-            <View style={styles.card}>
-                <View style={styles.cardTopo}>
-                    <View style={styles.iconeUnidade}>
-                        <Ionicons name="medkit-outline" size={46} color="#111111" />
+            <ScrollView contentContainerStyle={styles.conteudo}>
+                <Text style={styles.tituloPagina}>
+                    Informações da Unidade
+                </Text>
+
+                <View style={styles.card}>
+                    <View style={styles.cardTopo}>
+                        <View style={styles.iconeUnidade}>
+                            <Ionicons
+                                name="medkit-outline"
+                                size={46}
+                                color="#111111"
+                            />
+                        </View>
+
+                        <View style={styles.infoUnidade}>
+                            <Text style={styles.nomeUnidade}>
+                                {dados.nome}
+                            </Text>
+
+                            <Text style={styles.tipoUnidade}>
+                                {dados.tipo}
+                            </Text>
+
+                            <Text style={styles.enderecoTexto}>
+                                {dados.endereco.rua}, {dados.endereco.numero}, {dados.endereco.bairro}
+                            </Text>
+                        </View>
+
+                        <View style={styles.acoesUnidade}>
+                            {dados.aberto !== null && (
+                                <View style={[
+                                    styles.badge,
+                                    dados.aberto
+                                        ? styles.badgeAberto
+                                        : styles.badgeFechado,
+                                ]}>
+                                    <Text style={styles.badgeTexto}>
+                                        {dados.aberto ? 'Aberto' : 'Fechado'}
+                                    </Text>
+                                </View>
+                            )}
+
+                            {dados.telefone ? (
+                                <TouchableOpacity
+                                    style={styles.botaoLigar}
+                                    onPress={ligar}
+                                    accessibilityRole="button"
+                                >
+                                    <Text style={styles.botaoLigarTexto}>
+                                        Ligar
+                                    </Text>
+                                </TouchableOpacity>
+                            ) : null}
+                        </View>
                     </View>
-                    <View style={styles.infoUnidade}>
-                        <Text style={styles.nomeUnidade}>{dados.nome}</Text>
-                        <Text style={styles.tipoUnidade}>{dados.tipo}</Text>
-                        <Text style={styles.enderecoTexto}>
-                            {dados.endereco.rua}, {dados.endereco.numero}, {dados.endereco.bairro}
+                </View>
+
+                <View style={styles.secao}>
+                    <Text style={styles.secaoTitulo}>
+                        Localização e rota
+                    </Text>
+
+                    <View style={styles.origens}>
+                        <TouchableOpacity
+                            style={[
+                                styles.opcaoOrigem,
+                                origemEscolhida === 'atual' && styles.opcaoSelecionada,
+                            ]}
+                            onPress={() => setOrigemEscolhida('atual')}
+                        >
+                            <Text style={styles.textoOrigem}>
+                                De onde estou
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            style={[
+                                styles.opcaoOrigem,
+                                origemEscolhida === 'casa' && styles.opcaoSelecionada,
+                            ]}
+                            onPress={() => setOrigemEscolhida('casa')}
+                        >
+                            <Text style={styles.textoOrigem}>
+                                Da residência
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+
+                    {regiao && dados.coordenadas ? (
+                        <TouchableOpacity
+                            onPress={abrirRota}
+                            accessibilityRole="button"
+                            accessibilityLabel="Abrir rota para esta unidade no Google Maps"
+                        >
+                            <UnidadeMapa
+                                destino={dados.coordenadas}
+                                origem={pontoOrigem}
+                                rota={rota?.coordenadas || null}
+                                regiao={regiao}
+                                nome={dados.nome}
+                            />
+
+                            <Text style={styles.abrirMapa}>
+                                Toque no mapa para abrir a rota no Google Maps
+                            </Text>
+                        </TouchableOpacity>
+                    ) : (
+                        <TouchableOpacity
+                            style={styles.mapaIndisponivel}
+                            onPress={abrirRota}
+                        >
+                            <Text>
+                                Mapa indisponível. Toque para abrir o endereço no Google Maps.
+                            </Text>
+                        </TouchableOpacity>
+                    )}
+
+                    {localizando && (
+                        <ActivityIndicator color="#2F80ED" />
+                    )}
+
+                    {avisoMapa ? (
+                        <Text style={styles.legendaMapa}>
+                            {avisoMapa}
+                        </Text>
+                    ) : null}
+
+                    {Platform.OS === 'web' ? (
+                        <Text style={styles.legendaMapa}>
+                            Prévia da unidade. Toque no mapa para ver a rota pelas ruas no Google Maps.
+                        </Text>
+                    ) : rota ? (
+                        <View>
+                            <Text style={styles.legendaMapa}>
+                                Trajeto pelas ruas: {rota.distanciaKm.toFixed(1)} km · cerca de {rota.duracaoMin} min
+                            </Text>
+
+                            <Text
+                                style={styles.creditosMapa}
+                                accessibilityRole="link"
+                                onPress={() => Linking.openURL('https://www.geoapify.com/')}
+                            >
+                                Powered by Geoapify
+                            </Text>
+
+                            <Text
+                                style={styles.creditosMapa}
+                                accessibilityRole="link"
+                                onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
+                            >
+                                © OpenStreetMap contributors
+                            </Text>
+                        </View>
+                    ) : pontoOrigem && dados.coordenadas ? (
+                        <Text style={styles.legendaMapa}>
+                            Linha tracejada em linha reta. Trajeto pelas ruas ainda não disponível.
+                        </Text>
+                    ) : null}
+                </View>
+
+                {dados.servicos.length > 0 && (
+                    <View style={styles.secao}>
+                        <Text style={styles.secaoTitulo}>
+                            Serviços disponíveis
+                        </Text>
+
+                        <View style={styles.grid}>
+                            {dados.servicos.map((servico) => (
+                                <View
+                                    key={servico}
+                                    style={styles.gridItem}
+                                >
+                                    <Ionicons
+                                        name={iconeServico(servico)}
+                                        size={18}
+                                        color="#555555"
+                                    />
+
+                                    <Text style={styles.gridItemTexto}>
+                                        {servico}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                )}
+
+                {dados.equipamentos.length > 0 && (
+                    <View style={styles.secao}>
+                        <Text style={[
+                            styles.secaoTitulo,
+                            styles.tituloAzul,
+                        ]}>
+                            Equipamentos
+                        </Text>
+
+                        <View style={styles.grid}>
+                            {dados.equipamentos.map((equipamento) => (
+                                <View
+                                    key={equipamento}
+                                    style={styles.equipamentoItem}
+                                >
+                                    <Ionicons
+                                        name={iconeEquipamento(equipamento)}
+                                        size={22}
+                                        color="#111111"
+                                    />
+
+                                    <Text style={styles.equipamentoTexto}>
+                                        {equipamento}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                )}
+
+                <View style={styles.secao}>
+                    <Text style={[
+                        styles.secaoTitulo,
+                        styles.tituloAzul,
+                    ]}>
+                        Horário de atendimento
+                    </Text>
+
+                    <View style={styles.horarioBox}>
+                        <Ionicons
+                            name="time-outline"
+                            size={20}
+                            color="#2F80ED"
+                        />
+
+                        <Text style={styles.horarioTexto}>
+                            {dados.horarioDeAtendimento}
                         </Text>
                     </View>
-                    <View style={styles.acoesUnidade}>
-                        {dados.aberto !== null && (
-                            <View style={[styles.badge, dados.aberto ? styles.badgeAberto : styles.badgeFechado]}>
-                                <Text style={styles.badgeTexto}>{dados.aberto ? 'Aberto' : 'Fechado'}</Text>
-                            </View>
-                        )}
-                        {dados.telefone ? (
-                            <TouchableOpacity style={styles.botaoLigar} onPress={ligar} accessibilityRole="button">
-                                <Text style={styles.botaoLigarTexto}>Ligar</Text>
-                            </TouchableOpacity>
-                        ) : null}
-                    </View>
                 </View>
-            </View>
-
-            <View style={styles.secao}>
-                <Text style={styles.secaoTitulo}>Localização e rota</Text>
-                <View style={styles.origens}>
-                    <TouchableOpacity style={[styles.opcaoOrigem, origemEscolhida === 'atual' && styles.opcaoSelecionada]}
-                        onPress={() => setOrigemEscolhida('atual')}>
-                        <Text style={styles.textoOrigem}>De onde estou</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={[styles.opcaoOrigem, origemEscolhida === 'casa' && styles.opcaoSelecionada]}
-                        onPress={() => setOrigemEscolhida('casa')}>
-                        <Text style={styles.textoOrigem}>Da residência</Text>
-                    </TouchableOpacity>
-                </View>
-                {regiao && dados.coordenadas ? (
-                    <TouchableOpacity onPress={abrirRota} accessibilityRole="button"
-                        accessibilityLabel="Abrir rota para esta unidade no Google Maps">
-                        <UnidadeMapa destino={dados.coordenadas} origem={pontoOrigem}
-                            rota={rota?.coordenadas || null} regiao={regiao} nome={dados.nome} />
-                        <Text style={styles.abrirMapa}>Toque no mapa para abrir a rota no Google Maps</Text>
-                    </TouchableOpacity>
-                ) : (
-                    <TouchableOpacity style={styles.mapaIndisponivel} onPress={abrirRota}>
-                        <Text>Mapa indisponível. Toque para abrir o endereço no Google Maps.</Text>
-                    </TouchableOpacity>
-                )}
-                {localizando && <ActivityIndicator color="#2F80ED" />}
-                {avisoMapa ? <Text style={styles.legendaMapa}>{avisoMapa}</Text> : null}
-                {Platform.OS === 'web' ? (
-                    <Text style={styles.legendaMapa}>Prévia da unidade. Toque no mapa para ver a rota pelas ruas no Google Maps.</Text>
-                ) : rota ? (
-                    <Text style={styles.legendaMapa}>Trajeto pelas ruas: {rota.distanciaKm.toFixed(1)} km · cerca de {rota.duracaoMin} min</Text>
-                ) : pontoOrigem && dados.coordenadas ? (
-                    <Text style={styles.legendaMapa}>Linha tracejada em linha reta. A rota pelas ruas depende de um servidor OSRM configurado.</Text>
-                ) : null}
-            </View>
-
-            {dados.servicos.length > 0 && (
-                <View style={styles.secao}>
-                    <Text style={styles.secaoTitulo}>Serviços disponíveis</Text>
-                    <View style={styles.grid}>
-                        {dados.servicos.map((servico) => (
-                            <View key={servico} style={styles.gridItem}>
-                                <Ionicons name={iconeServico(servico)} size={18} color="#555555" />
-                                <Text style={styles.gridItemTexto}>{servico}</Text>
-                            </View>
-                        ))}
-                    </View>
-                </View>
-            )}
-
-            {dados.equipamentos.length > 0 && (
-                <View style={styles.secao}>
-                <Text style={[styles.secaoTitulo, styles.tituloAzul]}>Equipamentos</Text>
-                    <View style={styles.grid}>
-                        {dados.equipamentos.map((equipamento) => (
-                            <View key={equipamento} style={styles.equipamentoItem}>
-                                <Ionicons name={iconeEquipamento(equipamento)} size={22} color="#111111" />
-                                <Text style={styles.equipamentoTexto}>{equipamento}</Text>
-                            </View>
-                        ))}
-                    </View>
-                </View>
-            )}
-
-            <View style={styles.secao}>
-                <Text style={[styles.secaoTitulo, styles.tituloAzul]}>Horário de atendimento</Text>
-                <View style={styles.horarioBox}>
-                    <Ionicons name="time-outline" size={20} color="#2F80ED" />
-                    <Text style={styles.horarioTexto}>{dados.horarioDeAtendimento}</Text>
-                </View>
-            </View>
             </ScrollView>
+
             <NavigationBar resultadoCor={resultadoCor} />
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#FFFFFF' },
-    conteudo: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingBottom: 20 },
-    tituloPagina: { textAlign: 'center', fontSize: 20, fontWeight: '700', color: '#17365D', marginTop: 8 },
-    centro: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    textoErro: { fontSize: 16, color: '#E74C3C', paddingHorizontal: 24, textAlign: 'center' },
+    container: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+    },
+
+    conteudo: {
+        width: '100%',
+        maxWidth: 480,
+        alignSelf: 'center',
+        paddingBottom: 20,
+    },
+
+    tituloPagina: {
+        textAlign: 'center',
+        fontSize: 20,
+        fontWeight: '700',
+        color: '#17365D',
+        marginTop: 8,
+    },
+
+    centro: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+
+    textoErro: {
+        fontSize: 16,
+        color: '#E74C3C',
+        paddingHorizontal: 24,
+        textAlign: 'center',
+    },
 
     header: {
         backgroundColor: '#2F80ED',
@@ -400,7 +628,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
     },
-    headerTitulo: { color: '#fff', fontSize: 18, fontWeight: '600' },
+
+    headerTitulo: {
+        color: '#fff',
+        fontSize: 18,
+        fontWeight: '600',
+    },
 
     card: {
         backgroundColor: '#fff',
@@ -411,23 +644,67 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 14,
     },
-    cardTopo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+
+    cardTopo: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+
     iconeUnidade: {
         width: 58,
         height: 58,
         justifyContent: 'center',
         alignItems: 'center',
     },
-    infoUnidade: { flex: 1 },
-    nomeUnidade: { fontSize: 16, fontWeight: '700', color: '#1A1A1A' },
-    tipoUnidade: { fontSize: 13, color: '#666', marginTop: 2 },
-    enderecoTexto: { fontSize: 13, color: '#666', marginTop: 4 },
 
-    acoesUnidade: { alignItems: 'center', gap: 12, minWidth: 62 },
-    badge: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7 },
-    badgeAberto: { backgroundColor: '#E4F7E9' },
-    badgeFechado: { backgroundColor: '#FBE4E4' },
-    badgeTexto: { fontSize: 12, fontWeight: '600', color: '#219653' },
+    infoUnidade: {
+        flex: 1,
+    },
+
+    nomeUnidade: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#1A1A1A',
+    },
+
+    tipoUnidade: {
+        fontSize: 13,
+        color: '#666',
+        marginTop: 2,
+    },
+
+    enderecoTexto: {
+        fontSize: 13,
+        color: '#666',
+        marginTop: 4,
+    },
+
+    acoesUnidade: {
+        alignItems: 'center',
+        gap: 12,
+        minWidth: 62,
+    },
+
+    badge: {
+        paddingHorizontal: 9,
+        paddingVertical: 5,
+        borderRadius: 7,
+    },
+
+    badgeAberto: {
+        backgroundColor: '#E4F7E9',
+    },
+
+    badgeFechado: {
+        backgroundColor: '#FBE4E4',
+    },
+
+    badgeTexto: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#219653',
+    },
 
     botaoLigar: {
         borderWidth: 1,
@@ -436,14 +713,39 @@ const styles = StyleSheet.create({
         paddingVertical: 5,
         paddingHorizontal: 16,
     },
-    botaoLigarTexto: { color: '#2F80ED', fontWeight: '600' },
 
-    secao: { marginHorizontal: 12, marginBottom: 12, borderWidth: 1, borderColor: '#B7B7B7',
-        borderRadius: 18, backgroundColor: '#FFFFFF', padding: 14 },
-    secaoTitulo: { fontSize: 14, fontWeight: '700', color: '#256752', marginBottom: 12 },
-    tituloAzul: { color: '#2F80ED' },
+    botaoLigarTexto: {
+        color: '#2F80ED',
+        fontWeight: '600',
+    },
 
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+    secao: {
+        marginHorizontal: 12,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#B7B7B7',
+        borderRadius: 18,
+        backgroundColor: '#FFFFFF',
+        padding: 14,
+    },
+
+    secaoTitulo: {
+        fontSize: 14,
+        fontWeight: '700',
+        color: '#256752',
+        marginBottom: 12,
+    },
+
+    tituloAzul: {
+        color: '#2F80ED',
+    },
+
+    grid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 7,
+    },
+
     gridItem: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -457,7 +759,12 @@ const styles = StyleSheet.create({
         width: '31%',
         minHeight: 45,
     },
-    gridItemTexto: { fontSize: 11, color: '#333', flexShrink: 1 },
+
+    gridItemTexto: {
+        fontSize: 11,
+        color: '#333',
+        flexShrink: 1,
+    },
 
     equipamentoItem: {
         flexDirection: 'column',
@@ -473,7 +780,13 @@ const styles = StyleSheet.create({
         width: '31%',
         minHeight: 58,
     },
-    equipamentoTexto: { fontSize: 11, color: '#111111', textAlign: 'center', flexShrink: 1 },
+
+    equipamentoTexto: {
+        fontSize: 11,
+        color: '#111111',
+        textAlign: 'center',
+        flexShrink: 1,
+    },
 
     horarioBox: {
         flexDirection: 'row',
@@ -483,13 +796,63 @@ const styles = StyleSheet.create({
         padding: 12,
         gap: 8,
     },
-    horarioTexto: { fontSize: 13, color: '#333' },
-    origens: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-    opcaoOrigem: { flex: 1, padding: 10, backgroundColor: '#D9E3ED', borderRadius: 8, alignItems: 'center' },
-    opcaoSelecionada: { backgroundColor: '#2F80ED' },
-    textoOrigem: { color: '#1A1A1A', fontWeight: '600' },
-    mapa: { height: 230, borderRadius: 12 },
-    mapaIndisponivel: { padding: 24, backgroundColor: '#E3E9F0', borderRadius: 12 },
-    abrirMapa: { color: '#2369AA', fontWeight: '700', marginTop: 8 },
-    legendaMapa: { color: '#555', fontSize: 12, lineHeight: 18, marginTop: 8 },
+
+    horarioTexto: {
+        fontSize: 13,
+        color: '#333',
+    },
+
+    origens: {
+        flexDirection: 'row',
+        gap: 8,
+        marginBottom: 10,
+    },
+
+    opcaoOrigem: {
+        flex: 1,
+        padding: 10,
+        backgroundColor: '#D9E3ED',
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+
+    opcaoSelecionada: {
+        backgroundColor: '#2F80ED',
+    },
+
+    textoOrigem: {
+        color: '#1A1A1A',
+        fontWeight: '600',
+    },
+
+    mapa: {
+        height: 230,
+        borderRadius: 12,
+    },
+
+    mapaIndisponivel: {
+        padding: 24,
+        backgroundColor: '#E3E9F0',
+        borderRadius: 12,
+    },
+
+    abrirMapa: {
+        color: '#2369AA',
+        fontWeight: '700',
+        marginTop: 8,
+    },
+
+    legendaMapa: {
+        color: '#555',
+        fontSize: 12,
+        lineHeight: 18,
+        marginTop: 8,
+    },
+
+    creditosMapa: {
+        color: '#555555',
+        fontSize: 10,
+        textDecorationLine: 'underline',
+        marginTop: 4,
+    },
 })

@@ -1,4 +1,3 @@
-
 import { AppHeader } from '@/components/AppHeader'
 import { router } from 'expo-router'
 import {
@@ -53,7 +52,7 @@ const secoes = [
     {
         titulo: '7. Compartilhamento com terceiros',
         texto:
-            'Algumas funcionalidades utilizam serviços externos. O Geoapify pode receber endereços para obter coordenadas. Ao abrir rotas no Google Maps, as informações incluídas no link são encaminhadas a esse serviço. Esses fornecedores possuem políticas próprias.',
+            'Algumas funcionalidades utilizam serviços externos. O Geoapify pode receber endereços para obter coordenadas e coordenadas de origem e destino para calcular trajetos. Ao abrir rotas no Google Maps, as informações incluídas no link são encaminhadas a esse serviço. Esses fornecedores possuem políticas próprias.',
     },
     {
         titulo: '8. Cookies e navegação',

@@ -46,7 +46,7 @@ export function NavigationBar({ resultadoCor, pagina }: Props) {
                         styles.botaoCadastro,
                         { backgroundColor: fundo || '#2F80ED' },
                     ]}
-                    onPress={() => router.push('/cadastro')}
+                    onPress={() => router.push('/signup')}
                     accessibilityRole="button"
                     accessibilityLabel="Cadastre-se"
                 >

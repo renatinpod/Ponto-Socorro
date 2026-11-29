@@ -122,6 +122,9 @@ export default function Ubs() {
     const [dados, setDados] = useState<Estabelecimento | null>(null)
     const [carregando, setCarregando] = useState(true)
     const [erro, setErro] = useState<string | null>(null)
+
+    const [statusAberto, setStatusAberto] = useState<boolean | null>(null)
+
     const [origemEscolhida, setOrigemEscolhida] = useState<'atual' | 'casa'>(origem === 'casa' ? 'casa' : 'atual')
     const [posicaoAtual, setPosicaoAtual] = useState<Coordenadas | null>(null)
     const [posicaoCasa, setPosicaoCasa] = useState<Coordenadas | null>(null)
@@ -131,6 +134,13 @@ export default function Ubs() {
     const [avisoMapa, setAvisoMapa] = useState('')
 
     useEffect(() => {
+        let ativo = true
+
+        setCarregando(true)
+        setErro(null)
+        setDados(null)
+        setStatusAberto(null)
+
         async function buscarEstabelecimento() {
             if (!cnes) {
                 setErro('CNES não informado')
@@ -139,17 +149,77 @@ export default function Ubs() {
             }
 
             try {
-                const response = await api.get(`/api/estabelecimentos/${cnes}`)
+                const response = await api.get<Estabelecimento>(
+                    `/api/estabelecimentos/${cnes}`
+                )
+
+                if (!ativo) return
+
                 setDados(corrigirDados(response.data))
+
+                setStatusAberto(
+                    typeof response.data.aberto === 'boolean'
+                        ? response.data.aberto
+                        : null
+                )
             } catch {
-                setErro('Não foi possível carregar as informações da unidade')
+                if (ativo) {
+                    setErro('Não foi possível carregar as informações da unidade')
+                }
             } finally {
-                setCarregando(false)
+                if (ativo) setCarregando(false)
             }
         }
 
         buscarEstabelecimento()
+
+        return () => {
+            ativo = false
+        }
     }, [cnes])
+
+    // Atualiza somente o indicador de funcionamento,
+    // sem recarregar os dados do mapa ou recalcular a rota.
+    const cnesCarregado = dados?.cnes
+
+    useEffect(() => {
+        if (!cnesCarregado) return
+
+        let ativo = true
+        let consultando = false
+
+        async function atualizarStatus() {
+            if (consultando) return
+
+            consultando = true
+
+            try {
+                const resposta = await api.get<Estabelecimento>(
+                    `/api/estabelecimentos/${cnesCarregado}`,
+                    { timeout: 15000 }
+                )
+
+                if (ativo) {
+                    setStatusAberto(
+                        typeof resposta.data.aberto === 'boolean'
+                            ? resposta.data.aberto
+                            : null
+                    )
+                }
+            } catch {
+                if (ativo) setStatusAberto(null)
+            } finally {
+                consultando = false
+            }
+        }
+
+        const intervalo = setInterval(atualizarStatus, 60000)
+
+        return () => {
+            ativo = false
+            clearInterval(intervalo)
+        }
+    }, [cnesCarregado])
 
     useEffect(() => {
         let ativo = true
@@ -370,18 +440,29 @@ export default function Ubs() {
                         </View>
 
                         <View style={styles.acoesUnidade}>
-                            {dados.aberto !== null && (
-                                <View style={[
-                                    styles.badge,
-                                    dados.aberto
-                                        ? styles.badgeAberto
-                                        : styles.badgeFechado,
+                            <View style={[
+                                styles.badge,
+                                statusAberto === true
+                                    ? styles.badgeAberto
+                                    : statusAberto === false
+                                        ? styles.badgeFechado
+                                        : styles.badgeIndisponivel,
+                            ]}>
+                                <Text style={[
+                                    styles.badgeTexto,
+                                    statusAberto === true
+                                        ? styles.badgeTextoAberto
+                                        : statusAberto === false
+                                            ? styles.badgeTextoFechado
+                                            : styles.badgeTextoIndisponivel,
                                 ]}>
-                                    <Text style={styles.badgeTexto}>
-                                        {dados.aberto ? 'Aberto' : 'Fechado'}
-                                    </Text>
-                                </View>
-                            )}
+                                    {statusAberto === true
+                                        ? 'Aberto'
+                                        : statusAberto === false
+                                            ? 'Fechado'
+                                            : 'Horário indisponível'}
+                                </Text>
+                            </View>
 
                             {dados.telefone ? (
                                 <TouchableOpacity
@@ -690,6 +771,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 9,
         paddingVertical: 5,
         borderRadius: 7,
+        maxWidth: 105,
     },
 
     badgeAberto: {
@@ -700,10 +782,26 @@ const styles = StyleSheet.create({
         backgroundColor: '#FBE4E4',
     },
 
+    badgeIndisponivel: {
+        backgroundColor: '#EEEEEE',
+    },
+
     badgeTexto: {
         fontSize: 12,
         fontWeight: '600',
+        textAlign: 'center',
+    },
+
+    badgeTextoAberto: {
         color: '#219653',
+    },
+
+    badgeTextoFechado: {
+        color: '#B91C1C',
+    },
+
+    badgeTextoIndisponivel: {
+        color: '#555555',
     },
 
     botaoLigar: {

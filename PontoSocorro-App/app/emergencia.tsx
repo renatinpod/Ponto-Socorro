@@ -1,4 +1,3 @@
-
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Location from 'expo-location'
@@ -170,17 +169,6 @@ export default function Emergencia() {
                     EMERGÊNCIA
                 </Text>
 
-                <TouchableOpacity
-                                style={styles.botao}
-                                onPress={() =>
-                                    Linking.openURL('tel:192')
-                                }
-                            >
-                                <Text style={styles.botaoTexto}>
-                                    Acionar SAMU 192
-                                </Text>
-                            </TouchableOpacity>
-
                 {carregando ? (
                     <ActivityIndicator
                         size="large"
@@ -245,10 +233,24 @@ export default function Emergencia() {
                                 Nenhum hospital está cadastrado.
                             </Text>
                         )}
+                    </>
+                )}
 
-                        <View style={styles.acoes}>
-                            
+                <View style={styles.acoes}>
 
+                    <TouchableOpacity
+                        style={styles.botao}
+                        onPress={() =>
+                            Linking.openURL('tel:192')
+                        }
+                    >
+                        <Text style={styles.botaoTexto}>
+                            Acionar SAMU 192
+                        </Text>
+                    </TouchableOpacity>
+
+                    {!carregando && (
+                        <>
                             <TouchableOpacity
                                 style={styles.botao}
                                 onPress={abrirMapa}
@@ -268,9 +270,11 @@ export default function Emergencia() {
                                     Ligar para a unidade
                                 </Text>
                             </TouchableOpacity>
-                        </View>
-                    </>
-                )}
+                        </>
+                    )}
+
+                </View>
+
             </ScrollView>
 
             <NavigationBar
@@ -373,4 +377,3 @@ const styles = StyleSheet.create({
         fontWeight: '700'
     },
 })
-

@@ -1,0 +1,23 @@
+
+{
+  "expo": {
+    "name": "PontoSocorro",
+    "slug": "ponto-socorro-app",
+    "version": "1.0.0",
+    "plugins": [
+      "expo-location"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9f943351-6fce-4a2d-a3bb-4d5968e66bed"
+      }
+    },
+    "android": {
+      "package": "com.yasminvalentim0102.pontosocorroapp",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    }
+  }
+}

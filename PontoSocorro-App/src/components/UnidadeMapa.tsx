@@ -1,8 +1,12 @@
-import { Platform, StyleSheet } from 'react-native'
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps'
+
+import { StyleSheet, View } from 'react-native'
+import { WebView } from 'react-native-webview'
 import { Coordenadas } from '@/utils/localizacao'
 
-type Regiao = Coordenadas & { latitudeDelta: number; longitudeDelta: number }
+type Regiao = Coordenadas & {
+    latitudeDelta: number
+    longitudeDelta: number
+}
 
 type Props = {
     destino: Coordenadas
@@ -12,21 +16,44 @@ type Props = {
     nome: string
 }
 
-export function UnidadeMapa({ destino, origem, rota, regiao, nome }: Props) {
+export function UnidadeMapa({ destino, nome }: Props) {
+    const margem = 0.008
+
+    const bbox = [
+        destino.longitude - margem,
+        destino.latitude - margem,
+        destino.longitude + margem,
+        destino.latitude + margem,
+    ].join(',')
+
+    const url =
+        'https://www.openstreetmap.org/export/embed.html?' +
+        `bbox=${encodeURIComponent(bbox)}` +
+        `&layer=mapnik&marker=${destino.latitude}%2C${destino.longitude}`
+
     return (
-        <MapView pointerEvents="none" style={styles.mapa} region={regiao}
-            provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
-            scrollEnabled={false} zoomEnabled={false} rotateEnabled={false}>
-            <Marker coordinate={destino} title={nome} />
-            {origem && <Marker coordinate={origem} title="Origem" pinColor="#2F80ED" />}
-            {rota?.length ? (
-                <Polyline coordinates={rota} strokeColor="#2F80ED" strokeWidth={4} />
-            ) : origem ? (
-                <Polyline coordinates={[origem, destino]}
-                    strokeColor="#2F80ED" strokeWidth={2} lineDashPattern={[6, 6]} />
-            ) : null}
-        </MapView>
+        <View style={styles.container} pointerEvents="none">
+            <WebView
+                source={{ uri: url }}
+                style={styles.mapa}
+                accessibilityLabel={`Mapa de ${nome}`}
+                scrollEnabled={false}
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+                startInLoadingState={true}
+            />
+        </View>
     )
 }
 
-const styles = StyleSheet.create({ mapa: { height: 230, borderRadius: 12 } })
+const styles = StyleSheet.create({
+    container: {
+        height: 230,
+        borderRadius: 12,
+        overflow: 'hidden',
+    },
+    mapa: {
+        flex: 1,
+        backgroundColor: '#F2F2F2',
+    },
+})
